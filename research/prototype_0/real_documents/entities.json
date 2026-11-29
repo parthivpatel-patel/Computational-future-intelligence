@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "notes": "Hand-curated registry for the real-document case studies. Identifiers are taken only from the SEC archive paths in sources.json. Matching is exact on legal names and listed aliases; a surface form listed under more than one entity is reported as ambiguous rather than resolved.",
+  "entities": [
+    {
+      "entity_id": "org_crowdstrike_holdings",
+      "legal_name": "CrowdStrike Holdings, Inc.",
+      "identifiers": {"sec_cik": "1535527"},
+      "aliases": [
+        {"text": "CrowdStrike Holdings", "kind": "short_name"},
+        {"text": "CrowdStrike", "kind": "ambiguous_short_name"}
+      ]
+    },
+    {
+      "entity_id": "org_crowdstrike_inc",
+      "legal_name": "CrowdStrike, Inc.",
+      "identifiers": {},
+      "notes": "Operating subsidiary named as a defendant in the annual report; a different legal entity from the registrant.",
+      "aliases": [
+        {"text": "CrowdStrike", "kind": "ambiguous_short_name"}
+      ]
+    },
+    {
+      "entity_id": "org_delta_air_lines",
+      "legal_name": "Delta Air Lines, Inc.",
+      "identifiers": {"sec_cik": "27904"},
+      "aliases": [
+        {"text": "Delta", "kind": "short_name"},
+        {"text": "Delta Airlines, Inc.", "kind": "observed_variant"}
+      ]
+    },
+    {
+      "entity_id": "org_monroe_energy",
+      "legal_name": "Monroe Energy, LLC",
+      "identifiers": {},
+      "notes": "Described by Delta as a wholly-owned subsidiary.",
+      "aliases": [{"text": "Monroe", "kind": "short_name"}]
+    },
+    {
+      "entity_id": "org_microsoft",
+      "legal_name": "Microsoft Corporation",
+      "identifiers": {},
+      "aliases": [{"text": "Microsoft", "kind": "short_name"}]
+    },
+    {
+      "entity_id": "gov_ustr",
+      "legal_name": "Office of the United States Trade Representative",
+      "identifiers": {},
+      "aliases": [
+        {"text": "USTR", "kind": "acronym"},
+        {"text": "U.S. Trade Representative", "kind": "title"}
+      ]
+    }
+  ]
+}

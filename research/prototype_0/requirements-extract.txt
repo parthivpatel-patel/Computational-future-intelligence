@@ -1,0 +1,4 @@
+# Optional dependencies for evidence extraction from real documents.
+# The synthetic baseline and the HTML rules path need only the standard library.
+pypdf>=5.0        # PDF text extraction (BSD-3-Clause, pure Python)
+anthropic>=2.0    # Only for extract_evidence.py --llm

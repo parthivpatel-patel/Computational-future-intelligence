@@ -44,3 +44,15 @@ This is a public repository. Do not commit customer portfolios, account credenti
 ## Real document experiments
 
 The [real document collection](real_documents/README.md) contains original source links, acquisition instructions, historical metadata and a separate local download utility. Keep these experiments separate from the synthetic regression fixtures.
+
+## Evidence extraction from real documents
+
+`extract_evidence.py` reads downloaded SEC filings and Federal Register notices and writes candidate claims with exact quotes, character offsets, PDF page numbers, section labels, normalized dates and times, dollar amounts, hedging qualifiers and entity mentions. The rules path runs offline. An optional Claude pass proposes additional spans, which are accepted only if they are found verbatim in the source.
+
+```bash
+pip install -r requirements-extract.txt   # pypdf for PDFs; anthropic only for --llm
+python extract_evidence.py --documents-dir real_documents/local_documents
+python evaluate_evidence.py --documents-dir real_documents/local_documents
+```
+
+The real-document path is separate from `prototype.py`, which still accepts synthetic sources only. See [Evidence extraction](docs/EVIDENCE_EXTRACTION.md) for the record format, the LLM safeguards and known limitations.

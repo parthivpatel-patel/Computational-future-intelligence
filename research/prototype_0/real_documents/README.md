@@ -39,6 +39,8 @@ Use the acceptance timestamps in the catalog as source metadata, not proof of fi
 
 ## Extraction interface
 
+This interface is implemented by `../extract_evidence.py`, with expectations for these six documents in `gold_claims.json` and a small entity registry in `entities.json`. See [Evidence extraction](../docs/EVIDENCE_EXTRACTION.md).
+
 For each candidate statement, return a structured record containing the document identifier, entity names, claim type, event date when supported, exact source passage, locator, and uncertainty or abstention reason. Keep extraction separate from source verification. Model output is a candidate until validated against the source.
 
 Compare the existing rules against one approved hosted language model on the same manually reviewed examples. Measure entity and event extraction quality, unsupported claims, evidence accuracy, latency and actual cost. Keep a held out evaluation set. Neither model calls nor paid services are part of this collection. Approval is required before incurring expenses or transmitting source text to a provider.
