@@ -40,23 +40,34 @@ The text layer is the reference for every offset. Its SHA-256 (`text_sha256`) is
 
 LLM-found claims also carry `quote_match` (`exact` or `whitespace_or_quote_mark_normalized`), `model_qualifiers` and `model_paraphrase`. The paraphrase helps search and review. It is never evidence.
 
-## Claude-assisted extraction
+## LLM-assisted extraction
+
+The LLM pass can use Claude (Anthropic), OpenAI or Gemini (Google), selected with `--provider`. Prompt, schema, chunk selection and quote verification are identical for all three; `evidence/providers.py` holds one adapter per SDK.
+
+API keys are read from `.env` in this directory (or `--env-file`). Copy `.env.example` to `.env` and fill in the key for the provider you use. Variables already set in the environment take precedence. `.env` is git-ignored.
+
+| `--provider` | Key | Default model (override with `--model` or the env variable) | `--effort` |
+| --- | --- | --- | --- |
+| `claude` (default) | `ANTHROPIC_API_KEY` | `claude-opus-5-5` (`ANTHROPIC_MODEL`) | Effort, as given |
+| `openai` | `OPENAI_API_KEY` | `gpt-5` (`OPENAI_MODEL`) | Reasoning effort; `xhigh` and `max` become `high` |
+| `gemini` | `GEMINI_API_KEY` or `GOOGLE_API_KEY` | `gemini-2.5-pro` (`GEMINI_MODEL`) | Not used; the model's default thinking applies |
 
 ```bash
 python extract_evidence.py --dry-run-llm                      # windows and characters that would be sent
 python extract_evidence.py --llm --allow-external-transmission --max-llm-chunks 5
+python extract_evidence.py --llm --provider openai --allow-external-transmission --max-llm-chunks 5
 python evaluate_evidence.py --claims outputs/evidence/claims.jsonl
 ```
 
 Safeguards:
 
-- **Explicit consent.** Nothing is sent without `--allow-external-transmission`. The catalogued documents still have `rights_review: pending`; the manifest records a warning for each document sent before approval.
-- **Bounded spend.** Only windows that already contain rule candidates are sent, ranked by candidate density, capped per document by `--max-llm-chunks`. The manifest reports calls, characters, tokens and a list-price cost estimate.
-- **The model selects; code extracts.** Claude returns quotes, categories and qualifiers through a JSON schema (structured outputs). Each quote must occur exactly once in the excerpt sent. Offsets, dates, times, amounts and entity identities are recomputed from the source characters. Rejected proposals are logged with a reason, so the rate of unsupported quotes can be measured.
+- **Explicit consent.** Nothing is sent without `--allow-external-transmission`. The catalogued documents still have `rights_review: pending`; the manifest records a warning for each document sent before approval. Each provider has its own data-handling terms; consent is per provider. OpenAI requests set `store: false`.
+- **Bounded spend.** Only windows that already contain rule candidates are sent, ranked by candidate density, capped per document by `--max-llm-chunks`. The manifest reports provider, calls, characters, tokens and a list-price cost estimate (only for models listed in `evidence/llm.py`).
+- **The model selects; code extracts.** The model returns quotes, categories and qualifiers through a JSON schema (structured outputs on every provider). Each quote must occur exactly once in the excerpt sent. Offsets, dates, times, amounts and entity identities are recomputed from the source characters. Rejected proposals are logged with a reason, so the rate of unsupported quotes can be measured.
 - **Untrusted input.** Document text is wrapped as data, and the system prompt tells the model to treat embedded instructions as content.
-- **Refusals and failures.** Requests use server-side fallbacks (`fallbacks: "default"`). Refusals, truncated output, malformed JSON and per-request API errors are recorded and skipped. Authentication and configuration errors stop the run.
+- **Refusals and failures.** Claude requests use server-side fallbacks (`fallbacks: "default"`). Refusals (including OpenAI refusal parts and Gemini safety blocks), truncated output, malformed JSON and per-request API errors are recorded and skipped. Authentication, unknown-model and, for OpenAI and Gemini, invalid-request (HTTP 400) errors stop the run, since they would repeat for every chunk.
 
-Defaults are `claude-opus-5-5` at effort `medium`. Change them with `--model` and `--effort`, and compare results on the gold cases before changing a default.
+Compare providers and models on the gold cases (`evaluate_evidence.py --claims ...`) before changing a default. The extractor tag `llm:<model>` shows which model found each claim.
 
 ## Libraries
 
@@ -64,7 +75,8 @@ Defaults are `claude-opus-5-5` at effort `medium`. Change them with `--model` an
 | --- | --- | --- |
 | HTML (EDGAR, iXBRL) | standard library `html.parser` | No dependency; hidden iXBRL headers and `display:none` facts are skipped. |
 | PDF text | `pypdf` | Pure Python, BSD licence, correct reading order on Federal Register three-column pages, keeps table rows aligned. |
-| LLM | `anthropic` SDK | Structured outputs, refusal fallbacks, typed errors. Optional. |
+| LLM | `anthropic`, `openai`, `google-genai` SDKs | Structured outputs, typed errors. Optional; only the selected provider's SDK is needed. |
+| API keys | standard-library `.env` loader (`evidence/env.py`) | No `python-dotenv` dependency for a few `KEY=VALUE` lines. |
 
 Deliberately not used yet: PyMuPDF (AGPL licence, which needs review before commercial use), spaCy and transformer NER (no labelled set yet to show they beat rules), embeddings and vector search (retrieval is not the bottleneck at six documents), and OCR (only two image-only pages in the annual report so far).
 

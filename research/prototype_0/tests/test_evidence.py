@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -9,11 +10,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from evidence import llm, rules
+from evidence import llm, providers, rules
 from evidence.annotate import EntityMatcher, amounts, dates, qualifiers, times
 from evidence.documents import (
     SourceDocument, assemble_pages, federal_register_scope, html_to_text, load_document, running_headers,
 )
+from evidence.env import load_env
 from evidence.segment import sentences
 
 REGISTRY = [
@@ -216,14 +218,16 @@ class LLMExtractionTests(unittest.TestCase):
 
     def run_llm(self, *payloads):
         client, messages = fake_client(*payloads)
-        claims, run = llm.extract(self.document, self.rule_claims, client, EntityMatcher(REGISTRY),
+        provider = providers.ClaudeProvider(llm.DEFAULT_MODEL, client)
+        claims, run = llm.extract(self.document, self.rule_claims, provider, EntityMatcher(REGISTRY),
                                   allow_external_transmission=True)
         return claims, run, messages
 
     def test_transmission_requires_explicit_permission(self):
         client, messages = fake_client()
+        provider = providers.ClaudeProvider(llm.DEFAULT_MODEL, client)
         with self.assertRaises(PermissionError):
-            llm.extract(self.document, self.rule_claims, client, None, allow_external_transmission=False)
+            llm.extract(self.document, self.rule_claims, provider, None, allow_external_transmission=False)
         self.assertEqual(messages.requests, [])
 
     def test_quotes_are_verified_and_fields_recomputed(self):
@@ -277,6 +281,157 @@ class LLMExtractionTests(unittest.TestCase):
         text = "Northstar\N{RIGHT SINGLE QUOTATION MARK}s plant was \N{LEFT DOUBLE QUOTATION MARK}idle\N{RIGHT DOUBLE QUOTATION MARK} for a week."
         found = llm.locate(text, "Northstar's plant was \"idle\" for a week.", 0, len(text))
         self.assertEqual(found, (0, len(text), "whitespace_or_quote_mark_normalized"))
+
+
+PROPOSAL = {"claims": [{"quote": "The outage was not caused by a cyberattack.", "categories": ["causal_attribution"],
+                        "qualifiers": ["negated"], "assertion": "Acme states the outage was not a cyberattack."}]}
+
+
+class FakeOpenAI:
+    """Mimics ``client.responses.create`` of the OpenAI Responses API."""
+
+    def __init__(self, *payloads):
+        self.payloads = list(payloads)
+        self.requests = []
+        self.responses = self
+
+    def create(self, **request):
+        self.requests.append(request)
+        status, body, refused = self.payloads.pop(0)
+        part = SimpleNamespace(type="refusal", refusal="no") if refused else SimpleNamespace(type="output_text")
+        return SimpleNamespace(
+            status=status,
+            incomplete_details=SimpleNamespace(reason="max_output_tokens") if status == "incomplete" else None,
+            output=[SimpleNamespace(type="reasoning"), SimpleNamespace(type="message", content=[part])],
+            output_text="" if refused else json.dumps(body),
+            usage=SimpleNamespace(input_tokens=900, output_tokens=300),
+        )
+
+
+class FakeGemini:
+    """Mimics ``client.models.generate_content`` of the Google Gen AI SDK."""
+
+    def __init__(self, *payloads):
+        self.payloads = list(payloads)
+        self.requests = []
+        self.models = self
+
+    def generate_content(self, **request):
+        self.requests.append(request)
+        finish_reason, body = self.payloads.pop(0)
+        parts = [SimpleNamespace(text="thinking...", thought=True), SimpleNamespace(text=json.dumps(body), thought=None)]
+        return SimpleNamespace(
+            candidates=[SimpleNamespace(finish_reason=SimpleNamespace(name=finish_reason),
+                                        content=SimpleNamespace(parts=parts))],
+            prompt_feedback=None,
+            usage_metadata=SimpleNamespace(prompt_token_count=800, candidates_token_count=100, thoughts_token_count=50),
+        )
+
+
+class FailingProvider:
+    name, model = "openai", "test-model"
+
+    def __init__(self, fatal):
+        self.fatal = fatal
+
+    def complete(self, *args):
+        raise providers.ProviderError("HTTP 401: bad key" if self.fatal else "HTTP 503: overloaded", fatal=self.fatal)
+
+
+class ProviderTests(unittest.TestCase):
+    def setUp(self):
+        self.document = document_from_html()
+        self.rule_claims = rules.extract(self.document)["claims"]
+
+    def extract(self, provider, **options):
+        return llm.extract(self.document, self.rule_claims, provider, EntityMatcher(REGISTRY),
+                           allow_external_transmission=True, **options)
+
+    def test_openai_structured_output_is_verified_like_claude(self):
+        client = FakeOpenAI(("completed", PROPOSAL, False))
+        claims, run = self.extract(providers.create("openai", "gpt-5", client))
+        self.assertEqual([c["extractors"] for c in claims], [["llm:gpt-5"]])
+        self.assertEqual(run.report()["provider"], "openai")
+        self.assertEqual((run.input_tokens, run.output_tokens), (900, 300))
+        request = client.requests[0]
+        self.assertEqual(request["text"]["format"]["type"], "json_schema")
+        self.assertTrue(request["text"]["format"]["strict"])
+        self.assertFalse(request["store"])
+        self.assertIn("<excerpt>", request["input"])
+
+    def test_openai_refusal_and_truncation_are_recorded(self):
+        claims, run = self.extract(providers.create("openai", "gpt-5", FakeOpenAI(("completed", {}, True))))
+        self.assertEqual(claims, [])
+        self.assertIn("refusal", run.errors[0])
+        claims, run = self.extract(providers.create("openai", "gpt-5", FakeOpenAI(("incomplete", PROPOSAL, False))))
+        self.assertEqual(claims, [])
+        self.assertIn("max_tokens", run.errors[0])
+
+    def test_openai_effort_is_capped_at_high(self):
+        client = FakeOpenAI(("completed", PROPOSAL, False))
+        self.extract(providers.create("openai", "gpt-5", client), effort="max")
+        self.assertEqual(client.requests[0]["reasoning"], {"effort": "high"})
+
+    def test_gemini_json_output_skips_thought_parts(self):
+        client = FakeGemini(("STOP", PROPOSAL))
+        claims, run = self.extract(providers.create("gemini", "gemini-2.5-pro", client))
+        self.assertEqual(len(claims), 1)
+        self.assertEqual(run.output_tokens, 150)
+        config = client.requests[0]["config"]
+        self.assertEqual(config["response_mime_type"], "application/json")
+        self.assertEqual(config["response_json_schema"], llm.SCHEMA)
+
+    def test_gemini_safety_block_is_recorded(self):
+        claims, run = self.extract(providers.create("gemini", "gemini-2.5-pro", FakeGemini(("SAFETY", PROPOSAL))))
+        self.assertEqual(claims, [])
+        self.assertIn("finish_reason=SAFETY", run.errors[0])
+
+    def test_fatal_errors_stop_and_transient_errors_skip(self):
+        with self.assertRaises(RuntimeError):
+            self.extract(FailingProvider(fatal=True))
+        claims, run = self.extract(FailingProvider(fatal=False))
+        self.assertEqual(claims, [])
+        self.assertIn("HTTP 503", run.errors[0])
+
+    def test_model_and_key_resolution(self):
+        saved = {k: os.environ.pop(k, None) for k in ("OPENAI_MODEL", "OPENAI_API_KEY")}
+        try:
+            self.assertEqual(providers.resolve_model("openai"), providers.DEFAULT_MODELS["openai"])
+            os.environ["OPENAI_MODEL"] = "from-env"
+            self.assertEqual(providers.resolve_model("openai"), "from-env")
+            self.assertEqual(providers.resolve_model("openai", "from-flag"), "from-flag")
+            with self.assertRaisesRegex(ValueError, "OPENAI_API_KEY"):
+                providers.api_key("openai")
+            with self.assertRaises(ValueError):
+                providers.create("mistral")
+        finally:
+            for key, value in saved.items():
+                os.environ.pop(key, None)
+                if value is not None:
+                    os.environ[key] = value
+
+
+class EnvFileTests(unittest.TestCase):
+    def test_env_file_sets_missing_variables_only(self):
+        names = ["CFI_TEST_A", "CFI_TEST_B", "CFI_TEST_C", "CFI_TEST_D"]
+        os.environ["CFI_TEST_D"] = "kept"
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / ".env"
+                path.write_text(
+                    "# comment\n"
+                    "CFI_TEST_A=plain\n"
+                    "export CFI_TEST_B=\"quoted # not a comment\"\n"
+                    "CFI_TEST_C=value # comment\n"
+                    "CFI_TEST_D=overridden\n",
+                    encoding="utf-8",
+                )
+                self.assertEqual(load_env(path), ["CFI_TEST_A", "CFI_TEST_B", "CFI_TEST_C"])
+                self.assertEqual(load_env(Path(folder) / "missing"), [])
+            self.assertEqual([os.environ[n] for n in names], ["plain", "quoted # not a comment", "value", "kept"])
+        finally:
+            for name in names:
+                os.environ.pop(name, None)
 
 
 if __name__ == "__main__":

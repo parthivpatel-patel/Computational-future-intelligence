@@ -47,12 +47,14 @@ The [real document collection](real_documents/README.md) contains original sourc
 
 ## Evidence extraction from real documents
 
-`extract_evidence.py` reads downloaded SEC filings and Federal Register notices and writes candidate claims with exact quotes, character offsets, PDF page numbers, section labels, normalized dates and times, dollar amounts, hedging qualifiers and entity mentions. The rules path runs offline. An optional Claude pass proposes additional spans, which are accepted only if they are found verbatim in the source.
+`extract_evidence.py` reads downloaded SEC filings and Federal Register notices and writes candidate claims with exact quotes, character offsets, PDF page numbers, section labels, normalized dates and times, dollar amounts, hedging qualifiers and entity mentions. The rules path runs offline. An optional LLM pass (`--provider claude`, `openai` or `gemini`) proposes additional spans, which are accepted only if they are found verbatim in the source. API keys are read from `.env`; copy `.env.example` to start.
 
 ```bash
-pip install -r requirements-extract.txt   # pypdf for PDFs; anthropic only for --llm
+pip install -r requirements-extract.txt   # pypdf for PDFs; the LLM SDKs only for --llm
 python extract_evidence.py --documents-dir real_documents/local_documents
 python evaluate_evidence.py --documents-dir real_documents/local_documents
+cp .env.example .env                      # then add the key for your provider
+python extract_evidence.py --llm --provider gemini --allow-external-transmission --max-llm-chunks 3
 ```
 
 The real-document path is separate from `prototype.py`, which still accepts synthetic sources only. See [Evidence extraction](docs/EVIDENCE_EXTRACTION.md) for the record format, the LLM safeguards and known limitations.

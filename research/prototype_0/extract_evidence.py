@@ -1,8 +1,9 @@
 """Extract candidate evidence claims from locally stored original documents.
 
 Rules run offline and need only the standard library (plus pypdf for PDFs).
-Claude-assisted extraction is optional, sends excerpts to Anthropic, and runs
-only when both --llm and --allow-external-transmission are given.
+LLM-assisted extraction is optional, sends excerpts to the selected provider
+(--provider claude, openai or gemini), and runs only when both --llm and
+--allow-external-transmission are given. API keys are read from .env.
 """
 
 from __future__ import annotations
@@ -17,14 +18,16 @@ from typing import Any
 
 from evidence import PARSER_VERSION, RULES_VERSION
 from evidence import llm as llm_extractor
-from evidence import rules
+from evidence import providers, rules
 from evidence.annotate import EntityMatcher
 from evidence.documents import discover, load_document
+from evidence.env import load_env
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DOCUMENTS = ROOT / "real_documents" / "local_documents"
 DEFAULT_ENTITIES = ROOT / "real_documents" / "entities.json"
 DEFAULT_OUTPUT = ROOT / "outputs" / "evidence"
+DEFAULT_ENV = ROOT / ".env"
 
 
 def load_matcher(path: Path) -> EntityMatcher | None:
@@ -41,12 +44,16 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError(f"No documents with metadata sidecars found in {args.documents_dir}")
     matcher = load_matcher(args.entities)
 
-    client = None
+    model = providers.resolve_model(args.provider, args.model)
+    provider = None
     if args.llm and not args.dry_run_llm:
         if not args.allow_external_transmission:
-            raise ValueError("--llm sends source excerpts to Anthropic; add --allow-external-transmission to confirm")
-        import anthropic
-        client = anthropic.Anthropic()
+            raise ValueError(f"--llm sends source excerpts to {providers.NAMES[args.provider]}; "
+                             "add --allow-external-transmission to confirm")
+        try:
+            provider = providers.create(args.provider, model)
+        except ImportError as exc:
+            raise RuntimeError(f"--provider {args.provider} needs its SDK: pip install -r requirements-extract.txt") from exc
 
     all_claims: list[dict[str, Any]] = []
     documents = []
@@ -70,10 +77,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             entry["llm_chars"] = sum(end - start for start, end in windows)
             if document.metadata.get("rights_review") != "approved":
                 entry["warnings"].append(f"rights_review is {document.metadata.get('rights_review', 'unknown')!r}")
-            if client is not None:
+            if provider is not None:
                 llm_claims, llm_run = llm_extractor.extract(
-                    document, claims, client, matcher,
-                    allow_external_transmission=True, model=args.model,
+                    document, claims, provider, matcher,
+                    allow_external_transmission=True,
                     effort=args.effort, max_chunks=args.max_llm_chunks,
                 )
                 claims = llm_extractor.merge(claims, llm_claims)
@@ -88,7 +95,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "parser_version": PARSER_VERSION,
             "rules_version": RULES_VERSION,
-            "llm": {"enabled": client is not None, "model": args.model if client else None},
+            "llm": {"enabled": provider is not None,
+                    "provider": args.provider if provider else None,
+                    "model": model if provider else None},
             "entity_registry": str(args.entities.name) if matcher else None,
             "documents": documents,
             "notice": "Candidate claims only. A quote shows what a source asserted, not that it is true.",
@@ -110,14 +119,21 @@ def main() -> int:
     parser.add_argument("--source", action="append", help="Source ID or file stem; repeatable")
     parser.add_argument("--entities", type=Path, default=DEFAULT_ENTITIES)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--llm", action="store_true", help="Add Claude-proposed spans (verified against the source)")
+    parser.add_argument("--llm", action="store_true", help="Add LLM-proposed spans (verified against the source)")
+    parser.add_argument("--provider", default="claude", choices=providers.PROVIDERS,
+                        help="LLM provider for --llm (default: claude)")
     parser.add_argument("--allow-external-transmission", action="store_true",
-                        help="Confirm that sending excerpts of these documents to Anthropic is permitted")
+                        help="Confirm that sending excerpts of these documents to the selected provider is permitted")
     parser.add_argument("--dry-run-llm", action="store_true", help="Report what --llm would send, without calling the API")
-    parser.add_argument("--model", default=llm_extractor.DEFAULT_MODEL)
-    parser.add_argument("--effort", default="medium", choices=("low", "medium", "high", "xhigh", "max"))
+    parser.add_argument("--model", help="Model ID; default from <PROVIDER>_MODEL in .env, else "
+                        + ", ".join(f"{name}: {model}" for name, model in providers.DEFAULT_MODELS.items()))
+    parser.add_argument("--effort", default="medium", choices=("low", "medium", "high", "xhigh", "max"),
+                        help="Claude effort / OpenAI reasoning effort (xhigh and max become high); not used for Gemini")
+    parser.add_argument("--env-file", type=Path, default=DEFAULT_ENV, help="KEY=VALUE file with API keys (default: .env)")
     parser.add_argument("--max-llm-chunks", type=int, default=10, help="Per-document call budget")
     args = parser.parse_args()
+    # Variables already set in the environment take precedence over the file.
+    load_env(args.env_file)
     if args.dry_run_llm:
         args.llm = True
     try:

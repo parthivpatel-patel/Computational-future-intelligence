@@ -8,3 +8,4 @@ __pycache__/
 *.db
 outputs/
 *.log
+!.env.example
