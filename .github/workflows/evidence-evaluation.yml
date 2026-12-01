@@ -1,0 +1,24 @@
+name: Evidence evaluation contract
+on:
+  push:
+    paths:
+      - 'research/prototype_0/evaluation/**'
+      - '.github/workflows/evidence-evaluation.yml'
+  pull_request:
+    paths:
+      - 'research/prototype_0/evaluation/**'
+      - '.github/workflows/evidence-evaluation.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s research/prototype_0/evaluation -p 'test_*.py' -v

@@ -1,0 +1,484 @@
+{
+  "schema_version": 1,
+  "release_status": "draft_pending_human_review",
+  "purpose": "Public targeted diagnostic cases, not an exhaustive or held-out benchmark",
+  "cases": [
+    {
+      "kind": "positive",
+      "id": "CR01",
+      "document_id": "crwd_2024_8k",
+      "anchor": "sensor configuration update",
+      "location": "Item 8.01",
+      "expect": {
+        "categories": [
+          "event_report",
+          "causal_attribution"
+        ],
+        "dates": [
+          "2024-07-19"
+        ],
+        "entity_ids": [
+          "org_crowdstrike_holdings"
+        ]
+      },
+      "interpretation": "Issuer reports a software update that caused outages; this is a reported event, not independently established causality.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "CR02",
+      "document_id": "crwd_2024_8k",
+      "anchor": "not caused by a cyberattack",
+      "location": "Item 8.01",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "The issuer denies a cyberattack as the cause. Do not reverse the negation.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "CR03",
+      "document_id": "crwd_2024_8k",
+      "anchor": "4:09 UTC",
+      "location": "Item 8.01",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "time_warnings": [
+          "no_unique_full_date_in_sentence"
+        ]
+      },
+      "interpretation": "Release time is stated; under the current sentence-only normalization contract the year is not resolved.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "CR04",
+      "document_id": "crwd_2024_8k",
+      "anchor": "5:27 UTC",
+      "location": "Item 8.01",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "time_warnings": [
+          "no_unique_full_date_in_sentence"
+        ]
+      },
+      "interpretation": "Reversion time is distinct from the release time. Do not assign a full date based only on this sentence.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "negative",
+      "id": "CR05",
+      "document_id": "crwd_2024_8k",
+      "anchor": "par value",
+      "location": "Cover page",
+      "expect": {},
+      "interpretation": "Nominal share value in filing furniture is not operational event evidence.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DL01",
+      "document_id": "dal_2024_8k",
+      "anchor": "operational disruption resulting",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "event_report",
+          "causal_attribution"
+        ],
+        "dates": [
+          "2024-07-19"
+        ],
+        "entity_ids": [
+          "org_delta_air_lines"
+        ]
+      },
+      "interpretation": "Delta attributes its disruption to the outage; the source is Delta's assertion.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DL02",
+      "document_id": "dal_2024_8k",
+      "anchor": "7,000 flight cancellations",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "event_report"
+        ],
+        "qualifiers": [
+          "approximate"
+        ]
+      },
+      "interpretation": "The issuer describes roughly seven thousand cancellations in five days.",
+      "review_status": "pending_human_review",
+      "context_anchor": "causing approximately"
+    },
+    {
+      "kind": "positive",
+      "id": "DL03",
+      "document_id": "dal_2024_8k",
+      "anchor": "at least $500 million",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "legal_claim",
+          "financial_figure"
+        ],
+        "qualifiers": [
+          "lower_bound",
+          "alleged"
+        ],
+        "usd": [
+          500000000
+        ],
+        "entity_ids": [
+          "org_microsoft"
+        ],
+        "ambiguous_entities": [
+          "CrowdStrike"
+        ]
+      },
+      "interpretation": "The amount is a lower-bound damages assertion, not a court award. Bare CrowdStrike is ambiguous in the current registry.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DL04",
+      "document_id": "dal_2024_8k",
+      "anchor": "estimated to be $380 million",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "financial_figure"
+        ],
+        "qualifiers": [
+          "estimated"
+        ],
+        "usd": [
+          380000000
+        ]
+      },
+      "interpretation": "September-quarter estimated revenue effect; do not treat it as the amount awarded.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DL05",
+      "document_id": "dal_2024_8k",
+      "anchor": "estimated at $170 million",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "financial_figure"
+        ],
+        "qualifiers": [
+          "estimated"
+        ],
+        "usd": [
+          170000000
+        ]
+      },
+      "interpretation": "Estimated non-fuel expense from the outage and recovery.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DL06",
+      "document_id": "dal_2024_8k",
+      "anchor": "$50 million lower",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "financial_figure"
+        ],
+        "qualifiers": [
+          "estimated"
+        ],
+        "usd": [
+          50000000
+        ]
+      },
+      "interpretation": "Estimated fuel expense reduction, not a further expense increase.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DA01",
+      "document_id": "dal_2024_10k",
+      "anchor": "significantly disrupted",
+      "location": "Management's Discussion and Analysis",
+      "expect": {
+        "categories": [
+          "event_report",
+          "causal_attribution"
+        ]
+      },
+      "interpretation": "Annual report attributes a July 2024 disruption to the same outage; do not introduce a second event.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DA02",
+      "document_id": "dal_2024_10k",
+      "anchor": "approximately $380 million",
+      "location": "Management's Discussion and Analysis",
+      "expect": {
+        "categories": [
+          "financial_figure"
+        ],
+        "qualifiers": [
+          "estimated",
+          "approximate"
+        ],
+        "usd": [
+          380000000
+        ]
+      },
+      "interpretation": "Annual-report estimate of revenue impact. Later disclosure must not be admitted into earlier replay.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DA03",
+      "document_id": "dal_2024_10k",
+      "anchor": "additional operating expenses",
+      "location": "Management's Discussion and Analysis",
+      "expect": {
+        "categories": [
+          "financial_figure",
+          "causal_attribution"
+        ],
+        "qualifiers": [
+          "approximate"
+        ],
+        "usd": [
+          170000000
+        ]
+      },
+      "interpretation": "Incremental expenses attributed to the outage.",
+      "review_status": "pending_human_review",
+      "context_anchor": "outage and operational recovery"
+    },
+    {
+      "kind": "positive",
+      "id": "DA04",
+      "document_id": "dal_2024_10k",
+      "anchor": "Fuel expense was approximately $50 million lower",
+      "location": "Management's Discussion and Analysis",
+      "expect": {
+        "categories": [
+          "financial_figure",
+          "causal_attribution"
+        ],
+        "qualifiers": [
+          "approximate"
+        ],
+        "usd": [
+          50000000
+        ]
+      },
+      "interpretation": "Fuel savings rather than an additional loss.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DA05",
+      "document_id": "dal_2024_10k",
+      "anchor": "Port Authority contribution",
+      "location": "Management's Discussion and Analysis or financial statement notes",
+      "expect": {
+        "categories": [
+          "financial_figure"
+        ],
+        "usd": [
+          500000000
+        ],
+        "exclude_entity_ids": [
+          "org_microsoft",
+          "org_crowdstrike_holdings",
+          "org_crowdstrike_inc"
+        ]
+      },
+      "interpretation": "Unrelated capital project financing; the numerical coincidence must not imply an outage relationship.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "US01",
+      "document_id": "ustr_2024_sep",
+      "anchor": "propose increasing tariff rates for certain",
+      "location": "PDF page 1 (FR 76581), Summary",
+      "expect": {
+        "categories": [
+          "policy_proposal"
+        ],
+        "qualifiers": [
+          "proposed"
+        ]
+      },
+      "interpretation": "Proposal for tungsten, wafers and polysilicon; decision to propose is not final imposition.",
+      "review_status": "pending_human_review",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "positive",
+      "id": "US02",
+      "document_id": "ustr_2024_sep",
+      "anchor": "three subheadings to 25 percent",
+      "location": "PDF page 7 (FR 76587), critical minerals",
+      "expect": {
+        "categories": [
+          "policy_proposal"
+        ],
+        "qualifiers": [
+          "proposed"
+        ],
+        "percent": [
+          25
+        ]
+      },
+      "interpretation": "Proposed tungsten tariff rate; not yet final in this notice.",
+      "review_status": "pending_human_review",
+      "pages": [
+        7
+      ]
+    },
+    {
+      "kind": "positive",
+      "id": "US03",
+      "document_id": "ustr_2024_sep",
+      "anchor": "rates for these two subheadings to 50 percent",
+      "location": "PDF page 8 (FR 76588), solar cells",
+      "expect": {
+        "categories": [
+          "policy_proposal"
+        ],
+        "qualifiers": [
+          "proposed"
+        ],
+        "percent": [
+          50
+        ]
+      },
+      "interpretation": "Proposed polysilicon and wafer tariff rate.",
+      "review_status": "pending_human_review",
+      "pages": [
+        8
+      ]
+    },
+    {
+      "kind": "negative",
+      "id": "US04",
+      "document_id": "ustr_2024_sep",
+      "anchor": "The meeting will be held in Chattanooga",
+      "location": "PDF page 1 (FR 76581), preceding TVA notice",
+      "expect": {},
+      "interpretation": "This meeting is outside the USTR notice.",
+      "review_status": "pending_human_review",
+      "pages": [
+        1
+      ],
+      "outside_scope": true
+    },
+    {
+      "kind": "positive",
+      "id": "UD01",
+      "document_id": "ustr_2024_dec",
+      "anchor": "January 1, 2025, at 12:01 a.m.",
+      "location": "PDF page 1 (FR 101682), Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-01-01"
+        ],
+        "timestamps": [
+          "2025-01-01T00:01:00-05:00"
+        ]
+      },
+      "interpretation": "Summary gives the stated effective date and EST clock time.",
+      "review_status": "pending_human_review",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "positive",
+      "id": "UD02",
+      "document_id": "ustr_2024_dec",
+      "anchor": "increase tariffs on the 3 tungsten",
+      "location": "PDF page 2 (FR 101683), USTR responses",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ],
+        "percent": [
+          25
+        ]
+      },
+      "interpretation": "Final determination covering three tungsten subheadings.",
+      "review_status": "pending_human_review",
+      "pages": [
+        2
+      ]
+    },
+    {
+      "kind": "positive",
+      "id": "UD03",
+      "document_id": "ustr_2024_dec",
+      "anchor": "increase tariffs on polysilicon and wafers",
+      "location": "PDF page 2 (FR 101683), USTR responses",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ],
+        "percent": [
+          50
+        ]
+      },
+      "interpretation": "Final determination covering polysilicon and wafers.",
+      "review_status": "pending_human_review",
+      "pages": [
+        2
+      ]
+    },
+    {
+      "kind": "positive",
+      "id": "UD04",
+      "document_id": "ustr_2024_dec",
+      "anchor": "eastern daylight time on January 1, 2025",
+      "location": "PDF page 2 (FR 101683), foreign trade zones",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "time_warnings": [
+          "tz_label_contradicts_calendar"
+        ]
+      },
+      "interpretation": "Literal EDT conflicts with January calendar; preserve ambiguity and do not silently normalize.",
+      "review_status": "pending_human_review",
+      "pages": [
+        2
+      ],
+      "forbid_resolved_timestamp": true
+    }
+  ],
+  "excluded_sources": [
+    {
+      "document_id": "crwd_2025_ars",
+      "reason": "Exact annual report PDF could not be inspected in this session; do not substitute the 10-K or reuse unverified page numbers."
+    }
+  ]
+}
