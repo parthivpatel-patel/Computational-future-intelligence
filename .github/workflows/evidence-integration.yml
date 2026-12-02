@@ -13,7 +13,7 @@ permissions:
 jobs:
   offline:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,6 +35,12 @@ jobs:
         run: python -m unittest discover -s pinned-engine/research/prototype_0/tests -v
       - name: End to end rules fixture
         run: python pinned-engine/research/prototype_0/evaluation/integration_check.py
-      - name: Bounded government source replay
+      - name: Install PDF parser for public source replay
+        run: python -m pip install 'pypdf==6.4.0'
+      - name: Government source collection replay
+        id: government_replay
         continue-on-error: true
         run: python pinned-engine/research/prototype_0/evaluation/replay_public.py
+      - name: Report diagnostic gate separately
+        if: always()
+        run: echo "Government replay step outcome is ${{ steps.government_replay.outcome }}. The offline integration result is not a benchmark score." >> "$GITHUB_STEP_SUMMARY"

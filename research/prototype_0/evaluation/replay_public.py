@@ -1,6 +1,7 @@
 """Bounded public Government Publishing Office acquisition and rules replay."""
 from __future__ import annotations
 import json
+import time
 import subprocess
 import sys
 import tempfile
@@ -13,7 +14,7 @@ from download_documents import fetch
 
 def main():
     catalog=json.loads((ROOT/"real_documents"/"sources.json").read_text())
-    wanted={"ustr_nicaragua_2025","bis_steel_2025","fda_zulresso_2025"}
+    wanted={s["id"] for s in catalog["sources"] if s["url"].startswith("https://www.govinfo.gov/")}
     status={"acquisition":[],"external_model_calls":0}
     with tempfile.TemporaryDirectory() as directory:
         local=Path(directory)
@@ -28,6 +29,7 @@ def main():
                 # Do not retry or circumvent a source access restriction.
                 if isinstance(exc,HTTPError) and exc.code in (403,429,503):
                     break
+            time.sleep(1.0)
         obtained={r["id"] for r in status["acquisition"] if "sha256" in r}
         if obtained:
             output=local/"output"
@@ -46,6 +48,8 @@ def main():
             else:
                 status["evaluation_error"]=result.stderr[-2000:]
         status["requested_ids"]=sorted(wanted)
+        status["source_count_requested"]=len(wanted)
+        status["source_count_acquired"]=len(obtained)
         status["unacquired_ids"]=sorted(wanted-obtained)
     print(json.dumps(status,indent=2,sort_keys=True))
     return 0 if not status["unacquired_ids"] and status.get("evaluation_exit")==0 else 1
