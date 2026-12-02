@@ -28,7 +28,7 @@ class ScoreTests(unittest.TestCase):
     def setUp(self):
         self.doc = Document()
         self.docs = {"d": self.doc}
-        self.manifest = {"documents": [self.doc.provenance()]}
+        self.manifest = {"documents": [{**self.doc.provenance(), "claims": 1}]}
         self.claim = {"claim_id": "c", "document_id": "d", "claim_type": "document_assertion",
                       "quote": self.doc.text[:25], "source": self.doc.provenance(),
                       "locator": {"start": 0, "end": 25, "page": None},
@@ -41,7 +41,10 @@ class ScoreTests(unittest.TestCase):
                                  "anchor": "Cover page", "outside_scope": True, "expect": {}}]}
 
     def score(self, claims=None):
-        return evaluate(self.suite, [self.claim] if claims is None else claims, self.manifest, self.docs)
+        predictions = [self.claim] if claims is None else claims
+        for entry in self.manifest["documents"]:
+            entry["claims"] = sum(c.get("document_id") == entry["document_id"] for c in predictions)
+        return evaluate(self.suite, predictions, self.manifest, self.docs)
 
     def test_valid(self):
         r = self.score()
@@ -104,6 +107,14 @@ class ScoreTests(unittest.TestCase):
     def test_bad_manifest_hash(self):
         self.manifest["documents"][0]["text_sha256"] = "bad"
         self.assertEqual(self.score()["case_counts"]["negative"]["blocked"], 1)
+
+    def test_incomplete_export_rejected(self):
+        with self.assertRaises(ValueError):
+            evaluate(self.suite, [], self.manifest, self.docs)
+
+    def test_blank_claim_id(self):
+        self.claim["claim_id"] = ""
+        self.assertEqual(self.score()["integrity"]["invalid_claims"], 1)
 
     def test_catalogue(self):
         suite = json.loads((Path(__file__).parent / "cases.json").read_text())

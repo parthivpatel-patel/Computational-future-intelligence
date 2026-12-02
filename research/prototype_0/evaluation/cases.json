@@ -847,6 +847,291 @@
       },
       "interpretation": "Steel certification identifies the annex; no rate is stated in this assertion.",
       "review_status": "pending_human_review"
+    },
+    {
+      "id": "FA01",
+      "document_id": "faa_787_seat_2025",
+      "anchor": "This AD is effective July 8, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-07-08"
+        ]
+      },
+      "interpretation": "Effective date, not publication date.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FA02",
+      "document_id": "faa_787_seat_2025",
+      "anchor": "possibly manufactured with an incorrect titanium alloy material",
+      "location": "Summary",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "The notice describes possible material nonconformity in parts, not a verified defect in every aircraft.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FA03",
+      "document_id": "faa_787_seat_2025",
+      "anchor": "the FAA proposed to require an inspection",
+      "location": "Background",
+      "expect": {
+        "categories": [
+          "policy_proposal"
+        ],
+        "qualifiers": [
+          "proposed"
+        ]
+      },
+      "interpretation": "Past proposed requirement, distinct from final directive.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FB01",
+      "document_id": "faa_md11_2025",
+      "anchor": "This AD is effective on December 1, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-12-01"
+        ]
+      },
+      "interpretation": "Effective date of published directive.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FB02",
+      "document_id": "faa_md11_2025",
+      "anchor": "The FAA must receive comments on this AD by December 29, 2025",
+      "location": "Dates",
+      "expect": {
+        "dates": [
+          "2025-12-29"
+        ]
+      },
+      "interpretation": "Comment deadline, not effective date.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FB03",
+      "document_id": "faa_md11_2025",
+      "anchor": "cause of the detachment is currently under investigation",
+      "location": "Background",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Cause is unresolved in the cited notice; do not attribute fault.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FC01",
+      "document_id": "faa_787_deck_2025",
+      "anchor": "This AD is effective January 13, 2026",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2026-01-13"
+        ]
+      },
+      "interpretation": "Future effective date at publication.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FC02",
+      "document_id": "faa_787_deck_2025",
+      "anchor": "pressure deck splice fittings that were possibly manufactured",
+      "location": "Summary",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Reported possibility of nonconforming material; not a resolved supplier identity.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FD01",
+      "document_id": "faa_737_cowl_2025",
+      "anchor": "This AD is effective April 8, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-04-08"
+        ]
+      },
+      "interpretation": "Effective date of final rule.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FD02",
+      "document_id": "faa_737_cowl_2025",
+      "anchor": "The Director of the Federal Register approved the incorporation",
+      "location": "Dates",
+      "expect": {
+        "dates": [
+          "2025-04-08"
+        ]
+      },
+      "interpretation": "Incorporation date; not the date of an operational incident.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "PH01",
+      "document_id": "fda_ocaliva_2025",
+      "anchor": "Withdrawal of Approval of New Drug Application",
+      "location": "Title",
+      "expect": {},
+      "interpretation": "Drug approval withdrawal is a regulatory event; title alone should not be a separately emitted assertion.",
+      "kind": "negative",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "PH02",
+      "document_id": "fda_zulresso_2025",
+      "anchor": "Approval is withdrawn as of April 14, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-04-14"
+        ]
+      },
+      "interpretation": "Withdrawal effective date.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "PH03",
+      "document_id": "fda_zulresso_2025",
+      "anchor": "no longer marketed and requested",
+      "location": "Summary",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "Manufacturer requested withdrawal after ending marketing; not proof of a safety recall.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "PH04",
+      "document_id": "fda_zulresso_2025",
+      "anchor": "without prejudice to refiling",
+      "location": "Supplementary Information",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "Preserves the possibility of a future filing, not approval reinstatement.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "SO01",
+      "document_id": "ita_solar_2025",
+      "anchor": "are being, or are likely to be, sold",
+      "location": "Summary",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ]
+      },
+      "interpretation": "Agency determination, with likelihood language retained.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "SO02",
+      "document_id": "ita_solar_2025",
+      "anchor": "through March 31, 2024",
+      "location": "Summary",
+      "expect": {
+        "dates": [
+          "2023-10-01",
+          "2024-03-31"
+        ]
+      },
+      "interpretation": "Investigation period, not effective date.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "SO03",
+      "document_id": "ita_solar_2025",
+      "anchor": "Applicable April 25, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-04-25"
+        ]
+      },
+      "interpretation": "Applicability date.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "SO04",
+      "document_id": "itc_solar_2025",
+      "anchor": "preliminarily determined by the Department of Commerce",
+      "location": "Summary",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ]
+      },
+      "interpretation": "Preliminary findings are not final.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "SO05",
+      "document_id": "itc_solar_2025",
+      "anchor": "products covered by the scope of the antidumping and countervailing",
+      "location": "Scope",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Exclusions for prior Chinese orders; no company-level exposure inferred.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "context_anchor": "excluded from the scope"
     }
   ],
   "excluded_sources": [
@@ -855,6 +1140,6 @@
       "reason": "Exact annual report PDF could not be inspected in this session; do not substitute the 10-K or reuse unverified page numbers."
     }
   ],
-  "revision": 2,
-  "source_review_note": "Official SEC HTML, Federal Register HTML and selected rendered PDF pages were inspected with AI assistance. Original downloaded bytes and parser offsets have not yet been replayed. Labels and interpretations remain pending human review."
+  "revision": 3,
+  "source_review_note": "Official source renderings reviewed with assistance; original byte replay and human annotation approval remain separate steps."
 }

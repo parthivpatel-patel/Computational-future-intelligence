@@ -66,6 +66,10 @@ def prepare(benchmark, documents, manifest, catalog):
     sources = index_unique(catalog["sources"], "id")
     entries = index_unique(manifest["documents"], "document_id")
     public_families = set(benchmark["public_development_families"])
+    development = json.loads((PROTOTYPE / "real_documents" / "sources.json").read_text(encoding="utf-8"))
+    development_ids = {s["id"] for s in development["sources"]}
+    development_urls = {s["url"] for s in development["sources"]}
+    public_families.update(s["case_id"] for s in development["sources"])
     if not public_families or not all(isinstance(x, str) and x for x in public_families):
         raise ValueError("Specify public development event families")
     by_document = {}
@@ -75,7 +79,8 @@ def prepare(benchmark, documents, manifest, catalog):
         doc = documents.get(ident)
         if doc is None or ident not in entries or ident not in sources:
             raise ValueError(f"Missing benchmark input: {ident}")
-        if sources[ident]["case_id"] in public_families:
+        if (ident in development_ids or doc.metadata.get("url") in development_urls
+                or sources[ident]["case_id"] in public_families):
             raise ValueError(f"Public development event family in held-out evaluation: {ident}")
         if (not valid_provenance(window["source"], doc)
                 or not valid_provenance(entries[ident], doc)):

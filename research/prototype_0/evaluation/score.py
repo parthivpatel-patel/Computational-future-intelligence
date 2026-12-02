@@ -117,6 +117,11 @@ def evaluate(suite, claims, manifest, documents):
     index_unique(cases, "id")
     entries = index_unique(manifest["documents"], "document_id")
     needed = {c["document_id"] for c in cases}
+    output_counts = Counter(c.get("document_id") for c in claims)
+    for ident in set(entries) | set(output_counts):
+        count = entries.get(ident, {}).get("claims")
+        if type(count) is not int or count != output_counts[ident]:
+            raise ValueError(f"Manifest prediction count mismatch: {ident}")
     blockers = {}
     for ident in needed:
         doc = documents.get(ident)
@@ -134,7 +139,7 @@ def evaluate(suite, claims, manifest, documents):
     for claim in claims:
         reason = audit(claim, documents)
         if reason is None and (not isinstance(claim.get("claim_id"), str)
-                               or ids[claim.get("claim_id")] != 1):
+                               or not claim.get("claim_id") or ids[claim.get("claim_id")] != 1):
             reason = "missing_or_duplicate_claim_id"
         audited.append((claim, reason))
     results = []
@@ -239,15 +244,18 @@ def main():
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     try:
-        suite = json.loads(args.suite.read_text(encoding="utf-8"))
+        suite_bytes = args.suite.read_bytes()
+        suite = json.loads(suite_bytes)
         catalog = json.loads((PROTOTYPE / "real_documents" / "sources.json").read_text(encoding="utf-8"))
         documents = load_documents(args.documents_dir, catalog)
-        claims = [json.loads(line) for line in args.claims.read_text(encoding="utf-8").splitlines() if line.strip()]
-        manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+        claims_bytes = args.claims.read_bytes()
+        manifest_bytes = args.manifest.read_bytes()
+        claims = [json.loads(line) for line in claims_bytes.splitlines() if line.strip()]
+        manifest = json.loads(manifest_bytes)
         report = evaluate(suite, claims, manifest, documents)
-        report["inputs"] = {"suite_sha256": hashlib.sha256(args.suite.read_bytes()).hexdigest(),
-                            "claims_sha256": hashlib.sha256(args.claims.read_bytes()).hexdigest(),
-                            "manifest_sha256": hashlib.sha256(args.manifest.read_bytes()).hexdigest()}
+        report["inputs"] = {"suite_sha256": hashlib.sha256(suite_bytes).hexdigest(),
+                            "claims_sha256": hashlib.sha256(claims_bytes).hexdigest(),
+                            "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest()}
         content = json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n"
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)

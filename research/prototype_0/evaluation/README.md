@@ -1,6 +1,6 @@
 # Evidence evaluation
 
-This directory defines a public diagnostic suite for document evidence extraction. It is separate from the extractor and its existing regression checks. Revision 2 contains 46 targeted diagnostic cases from 11 original documents, spanning eight event families. The original five sources were checked again and six Federal Register HTML notices were added. Source files are acquired locally rather than vendored. The CrowdStrike annual-report PDF is excluded until its exact pages can be reviewed.
+This directory defines a public diagnostic suite for document evidence extraction. It is separate from the extractor and its existing regression checks. Revision 3 contains 65 targeted diagnostic cases from 19 original documents. The public source catalog now has 20 entries, including an unreviewed annual-report PDF. Aviation, pharmaceutical and solar-trade cases expand beyond the initial two case studies. The original five sources were checked again and six Federal Register HTML notices were added. Source files are acquired locally rather than vendored. The CrowdStrike annual-report PDF is excluded until its exact pages can be reviewed.
 
 Status: draft, pending human review. Case text was prepared with assistance from an AI tool using the original source renderings. No independent annotator has approved these labels. The suite is visible to developers and therefore is not a held-out test set. It must not be called a validated ground truth corpus.
 
@@ -39,7 +39,7 @@ For a future exhaustive labelled test set, define one-to-one claim matching on d
 
 ## Limits and integration
 
-The scorer enforces the extractor's existing sentence-level field conventions. Some cases deliberately expose weaknesses, including negation, tariff proposals versus final actions, unresolved time zones and unrelated financial amounts. Human interpretation notes are not machine-scored. The current local text parser may split or omit source anchors; blocked cases require review, not silent relabeling. No performance numbers, production certification, live feed or market predictions are claimed. The proposed expansion to 20–30 documents and 300+ reviewed annotations is a separate milestone.
+The scorer enforces the extractor's existing sentence-level field conventions. Some cases deliberately expose weaknesses, including negation, tariff proposals versus final actions, unresolved time zones and unrelated financial amounts. Human interpretation notes are not machine-scored. The current local text parser may split or omit source anchors; blocked cases require review, not silent relabeling. No performance numbers, production certification, live feed or market predictions are claimed. The catalog meets the lower document-count target, not the target of 300+ independently reviewed annotations.
 
 ## Exhaustive reviewed evaluation
 
@@ -54,3 +54,9 @@ python evaluation/benchmark.py --benchmark /private/reviewed.json --catalog /pri
 ```
 
 No reviewed private corpus or provider results are included. Tests use fictional inputs and do not constitute real-document validation. Do not claim the 20–30 document / 300+ reviewed annotation target is complete.
+
+## Integration and annotation workflow
+
+The pinned extractor integration workflow checks the actual extraction branch revision `ec35b81485a17a03890960c84a83f9252df49d7c` without merging its files into this branch. The offline fixture checks the extractor CLI through the scorer. A separate bounded acquisition step requests three public GPO HTML notices; it reports source hashes and partial diagnostic results, or explicit errors if unavailable. It never calls hosted models, downloads SEC documents without a genuine contact, or stores raw source text as a CI artifact. A failed acquisition or diagnostic step is not a passing real-document benchmark even when the workflow is green.
+
+Use `review_windows.py --catalog /private/sources.json --documents-dir /private/documents --source DOCUMENT_ID --output /private/windows.json` to generate contiguous, deterministic unlabelled windows for independent annotation. Inspect boundaries and merge/repartition where needed before review; an assertion crossing a window boundary is not automatically truncated into a valid label. This tool creates no labels or review approvals and will not overwrite an existing workspace. The scorer also rejects truncated claim exports using the extractor's manifest counts. Held-out family checks include the public catalog automatically, rather than relying solely on the caller's list.

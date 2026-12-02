@@ -1,0 +1,40 @@
+name: Pinned extractor integration
+on:
+  push:
+    branches:
+      - research/evidence-evaluation-v1
+    paths:
+      - 'research/prototype_0/evaluation/**'
+      - 'research/prototype_0/real_documents/**'
+      - '.github/workflows/evidence-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ec35b81485a17a03890960c84a83f9252df49d7c
+          path: pinned-engine
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Overlay evaluation without modifying upstream branch
+        run: |
+          cp -r research/prototype_0/evaluation pinned-engine/research/prototype_0/
+          cp research/prototype_0/real_documents/sources.json pinned-engine/research/prototype_0/real_documents/
+          cp research/prototype_0/real_documents/download_documents.py pinned-engine/research/prototype_0/real_documents/
+      - name: Offline extractor tests
+        run: python -m unittest discover -s pinned-engine/research/prototype_0/tests -v
+      - name: End to end rules fixture
+        run: python pinned-engine/research/prototype_0/evaluation/integration_check.py
+      - name: Bounded government source replay
+        continue-on-error: true
+        run: python pinned-engine/research/prototype_0/evaluation/replay_public.py
