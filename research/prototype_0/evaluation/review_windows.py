@@ -31,7 +31,7 @@ def windows(doc, limit):
                     boundary += 1
             if boundary >= 0:
                 end = boundary+1
-        key = f"{doc.document_id}:{doc.text_sha256}:{start}:{end}"
+        key = f"{doc.document_id}:{doc.provenance()['text_sha256']}:{start}:{end}"
         result.append({"window_id": hashlib.sha256(key.encode()).hexdigest(),
                        "document_id":doc.document_id,"source":doc.provenance(),
                        "start":start,"end":end,"quote":doc.text[start:end],
