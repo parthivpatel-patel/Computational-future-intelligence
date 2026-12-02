@@ -1,6 +1,6 @@
 # Evidence evaluation
 
-This directory defines a public diagnostic suite for document evidence extraction. It is separate from the extractor and its existing regression checks. The first release contains 24 source-based cases from five catalogued documents: the two current reports, Delta's annual filing and two USTR notices. The CrowdStrike annual-report PDF is excluded until its exact pages can be reviewed.
+This directory defines a public diagnostic suite for document evidence extraction. It is separate from the extractor and its existing regression checks. Revision 2 contains 46 targeted diagnostic cases from 11 original documents, spanning eight event families. The original five sources were checked again and six Federal Register HTML notices were added. Source files are acquired locally rather than vendored. The CrowdStrike annual-report PDF is excluded until its exact pages can be reviewed.
 
 Status: draft, pending human review. Case text was prepared with assistance from an AI tool using the original source renderings. No independent annotator has approved these labels. The suite is visible to developers and therefore is not a held-out test set. It must not be called a validated ground truth corpus.
 
@@ -40,3 +40,17 @@ For a future exhaustive labelled test set, define one-to-one claim matching on d
 ## Limits and integration
 
 The scorer enforces the extractor's existing sentence-level field conventions. Some cases deliberately expose weaknesses, including negation, tariff proposals versus final actions, unresolved time zones and unrelated financial amounts. Human interpretation notes are not machine-scored. The current local text parser may split or omit source anchors; blocked cases require review, not silent relabeling. No performance numbers, production certification, live feed or market predictions are claimed. The proposed expansion to 20–30 documents and 300+ reviewed annotations is a separate milestone.
+
+## Exhaustive reviewed evaluation
+
+`benchmark.py` implements a separate, strict span/category evaluation for exhaustively annotated source windows. Each window is bound to the original byte hash, text hash, parser revision, exact text and document scope. The tool requires a review decision, two distinct reviewer identifiers, a coverage declaration and adjudication. These are recorded attestations, not authentication of reviewer independence. Only a human review process can establish that independence.
+
+Keep the completed benchmark, labels, reviewer records and frozen source copies outside this public repository. The public diagnostic cases (including all event families already used here) are not eligible for held-out testing. The caller must provide a catalog with the private documents as well as all public development family IDs. Review all labels within each window, including windows with no relevant assertions. Nonoverlapping windows are mandatory.
+
+Input contract: schema_version 1, release_status reviewed, public_development_families (list of strings), windows (list). Every window has window_id, document_id, source (same provenance as extractor), start, end, quote, review (reviewer, second_reviewer, decision approved, coverage exhaustive, adjudication), and labels (list of start, end, quote, categories). A label may contain multiple categories. The scorer counts each exact document/span/category pair once; extra categories or nonmatching spans count as false positives, missing labels as false negatives. It rejects overlapping windows, duplicate gold labels, incomplete exports, stale hashes and duplicate candidate IDs. Out-of-window predictions are not scored; boundary-crossing predictions invalidate the run. Invalid output suppresses the performance metrics. Exact span matching is intentionally strict; alternative boundary-tolerant metrics require a separate preregistered method.
+
+```bash
+python evaluation/benchmark.py --benchmark /private/reviewed.json --catalog /private/sources.json --documents-dir /private/documents --claims outputs/evidence/claims.jsonl --manifest outputs/evidence/manifest.json --output /private/score.json
+```
+
+No reviewed private corpus or provider results are included. Tests use fictional inputs and do not constitute real-document validation. Do not claim the 20–30 document / 300+ reviewed annotation target is complete.

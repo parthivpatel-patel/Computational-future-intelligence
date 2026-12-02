@@ -126,7 +126,7 @@ def evaluate(suite, claims, manifest, documents):
             blockers[ident] = "manifest_missing_document"
         elif not valid_provenance(entries[ident], doc):
             blockers[ident] = "manifest_source_mismatch"
-        elif "govinfo.gov" in doc.metadata["url"] and doc.scope is None:
+        elif doc.metadata.get("format") == "pdf" and "govinfo.gov" in doc.metadata["url"] and doc.scope is None:
             blockers[ident] = "notice_scope_unresolved"
 
     audited = []
@@ -149,6 +149,8 @@ def evaluate(suite, claims, manifest, documents):
                    if (not case.get("pages") or doc.page_at(a) in case["pages"])
                    and (not case.get("outside_scope") or not doc.in_scope(a,b))
                    and (case["kind"] == "negative" or doc.in_scope(a,b))]
+        if case.get("context_anchor") and not occurrences(doc.text, case["context_anchor"]):
+            anchors = []
         if not anchors:
             results.append({**result, "status": "blocked", "detail": "source_anchor_not_found_in_expected_location"})
             continue

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "release_status": "draft_pending_human_review",
-  "purpose": "Public targeted diagnostic cases, not an exhaustive or held-out benchmark",
+  "purpose": "Public targeted diagnostics, not exhaustive or held-out; annotations require independent review.",
   "cases": [
     {
       "kind": "positive",
@@ -213,7 +213,7 @@
       "kind": "positive",
       "id": "DA01",
       "document_id": "dal_2024_10k",
-      "anchor": "significantly disrupted",
+      "anchor": "significantly disrupted by the CrowdStrike-caused outage",
       "location": "Management's Discussion and Analysis",
       "expect": {
         "categories": [
@@ -308,7 +308,8 @@
         ]
       },
       "interpretation": "Unrelated capital project financing; the numerical coincidence must not imply an outage relationship.",
-      "review_status": "pending_human_review"
+      "review_status": "pending_human_review",
+      "context_anchor": "project cost"
     },
     {
       "kind": "positive",
@@ -398,7 +399,8 @@
       "location": "PDF page 1 (FR 101682), Dates",
       "expect": {
         "categories": [
-          "effective_date"
+          "effective_date",
+          "timestamped_statement"
         ],
         "dates": [
           "2025-01-01"
@@ -472,7 +474,379 @@
       "pages": [
         2
       ],
-      "forbid_resolved_timestamp": true
+      "forbid_resolved_timestamp": true,
+      "context_anchor": "foreign trade zone"
+    },
+    {
+      "kind": "positive",
+      "id": "NI01",
+      "document_id": "ustr_nicaragua_2025",
+      "anchor": "additional duties of up to 100 percent",
+      "location": "Background",
+      "expect": {
+        "categories": [
+          "policy_proposal"
+        ],
+        "percent": [
+          100
+        ]
+      },
+      "interpretation": "An earlier proposal, not the implemented rate.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "NI02",
+      "document_id": "ustr_nicaragua_2025",
+      "anchor": "15 percent tariff that is phased-in",
+      "location": "Background",
+      "expect": {
+        "percent": [
+          15,
+          10
+        ],
+        "dates": [
+          "2026-01-01",
+          "2027-01-01",
+          "2028-01-01"
+        ]
+      },
+      "interpretation": "The schedule has multiple effective years; do not attach all rates to one date.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "NI03",
+      "document_id": "ustr_nicaragua_2025",
+      "anchor": "effective January 1, 2026",
+      "location": "Implementation of Action",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2026-01-01"
+        ]
+      },
+      "interpretation": "Implementation starts in 2026; publication occurred in December 2025.",
+      "review_status": "pending_human_review",
+      "context_anchor": "modified by the Annex"
+    },
+    {
+      "kind": "positive",
+      "id": "NI04",
+      "document_id": "ustr_nicaragua_2025",
+      "anchor": "If it is determined that additional leverage is needed",
+      "location": "Implementation of Action",
+      "expect": {
+        "qualifiers": [
+          "conditional",
+          "forward_looking"
+        ]
+      },
+      "interpretation": "Potential later action is conditional, not an enacted tariff.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "CN01",
+      "document_id": "cbp_china_2025",
+      "anchor": "from 10 percent to 20 percent",
+      "location": "Supplementary Information",
+      "expect": {
+        "percent": [
+          10,
+          20
+        ],
+        "dates": [
+          "2025-03-04"
+        ]
+      },
+      "interpretation": "The old and new rates occur in one statement; do not sum them.",
+      "review_status": "pending_human_review",
+      "context_anchor": "The new E.O. increases"
+    },
+    {
+      "kind": "positive",
+      "id": "CN02",
+      "document_id": "cbp_china_2025",
+      "anchor": "eastern standard time on February 4, 2025",
+      "location": "Supplementary Information",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "timestamps": [
+          "2025-02-04T00:01:00-05:00"
+        ]
+      },
+      "interpretation": "Historical earlier implementation time.",
+      "review_status": "pending_human_review",
+      "context_anchor": "was modified"
+    },
+    {
+      "kind": "positive",
+      "id": "CN03",
+      "document_id": "cbp_china_2025",
+      "anchor": "before 12:01 a.m. eastern standard time on March 7, 2025",
+      "location": "Supplementary Information",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "qualifiers": [
+          "conditional"
+        ]
+      },
+      "interpretation": "In-transit exception contains several dates; avoid assigning the wrong date to a clock time.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IC01",
+      "document_id": "itc_ice_2025",
+      "anchor": "The complaint alleges violations",
+      "location": "Supplementary Information",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "qualifiers": [
+          "alleged"
+        ]
+      },
+      "interpretation": "Allegation in the complaint is distinct from an adjudicated finding.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IC02",
+      "document_id": "itc_ice_2025",
+      "anchor": "forty-nine percent (49%)",
+      "location": "Commission determination",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ],
+        "percent": [
+          49
+        ]
+      },
+      "interpretation": "Bond during Presidential review, not a general tariff rate.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IC03",
+      "document_id": "itc_ice_2025",
+      "anchor": "Commission vote for this determination",
+      "location": "Commission determination",
+      "expect": {
+        "dates": [
+          "2025-02-13"
+        ]
+      },
+      "interpretation": "Vote date is not filing or publication date.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IN01",
+      "document_id": "cbp_india_2025",
+      "anchor": "eastern daylight time on August 27, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date",
+          "timestamped_statement"
+        ],
+        "timestamps": [
+          "2025-08-27T00:01:00-04:00"
+        ]
+      },
+      "interpretation": "August effective time uses daylight time.",
+      "review_status": "pending_human_review",
+      "context_anchor": "duties set out in the Annex"
+    },
+    {
+      "kind": "positive",
+      "id": "IN02",
+      "document_id": "cbp_india_2025",
+      "anchor": "ad valorem rate of duty of 25 percent",
+      "location": "Supplementary Information",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ],
+        "percent": [
+          25
+        ]
+      },
+      "interpretation": "Additional duty under the historical order, with exceptions elsewhere.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IN03",
+      "document_id": "cbp_india_2025",
+      "anchor": "shall not be subject to such additional duty if",
+      "location": "Supplementary Information",
+      "expect": {
+        "qualifiers": [
+          "negated",
+          "conditional"
+        ],
+        "dates": [
+          "2025-08-27",
+          "2025-09-17"
+        ]
+      },
+      "interpretation": "Conditional in-transit exception requires the specified dates and certification.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IN04",
+      "document_id": "cbp_india_2025",
+      "anchor": "unless subject to existing or future actions",
+      "location": "Supplementary Information",
+      "expect": {
+        "qualifiers": [
+          "conditional",
+          "negated"
+        ]
+      },
+      "interpretation": "Section 232 exception prevents automatic stacking of this additional duty.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DM01",
+      "document_id": "cbp_deminimis_2025",
+      "anchor": "valued at $800 or less",
+      "location": "Summary",
+      "expect": {
+        "usd": [
+          800
+        ],
+        "categories": [
+          "financial_figure"
+        ]
+      },
+      "interpretation": "Value threshold in the historical exemption, not a damage estimate.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DM02",
+      "document_id": "cbp_deminimis_2025",
+      "anchor": "eastern daylight time on August 29, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "timestamps": [
+          "2025-08-29T00:01:00-04:00"
+        ]
+      },
+      "interpretation": "Effective time predates notice publication; do not treat publication as event time.",
+      "review_status": "pending_human_review",
+      "context_anchor": "amendments outlined herein"
+    },
+    {
+      "kind": "positive",
+      "id": "DM03",
+      "document_id": "cbp_deminimis_2025",
+      "anchor": "16 percent: $80 per item",
+      "location": "Specific Duty",
+      "expect": {
+        "percent": [
+          16
+        ],
+        "usd": [
+          80
+        ]
+      },
+      "interpretation": "Lower rate band uses a strict less-than boundary.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DM04",
+      "document_id": "cbp_deminimis_2025",
+      "anchor": "25 percent (inclusive): $160 per item",
+      "location": "Specific Duty",
+      "expect": {
+        "percent": [
+          16,
+          25
+        ],
+        "usd": [
+          160
+        ]
+      },
+      "interpretation": "Middle band includes 25 percent; price is per package, not percent.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DM05",
+      "document_id": "cbp_deminimis_2025",
+      "anchor": "$200 per item",
+      "location": "Specific Duty",
+      "expect": {
+        "percent": [
+          25
+        ],
+        "usd": [
+          200
+        ]
+      },
+      "interpretation": "Upper band is above 25 percent; rate and dollar amount must remain distinct.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "ST01",
+      "document_id": "bis_steel_2025",
+      "anchor": "This notice certifies that adequate systems",
+      "location": "Summary",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Certification of collection systems; not a new numerical tariff.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "ST02",
+      "document_id": "bis_steel_2025",
+      "anchor": "outside of Chapter 76 of the HTS",
+      "location": "Background",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Aluminum certification scope excludes Chapter 76 in the stated clause.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "ST03",
+      "document_id": "bis_steel_2025",
+      "anchor": "articles in Annex 1 to Proclamation 10896",
+      "location": "Background",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Steel certification identifies the annex; no rate is stated in this assertion.",
+      "review_status": "pending_human_review"
     }
   ],
   "excluded_sources": [
@@ -480,5 +854,7 @@
       "document_id": "crwd_2025_ars",
       "reason": "Exact annual report PDF could not be inspected in this session; do not substitute the 10-K or reuse unverified page numbers."
     }
-  ]
+  ],
+  "revision": 2,
+  "source_review_note": "Official SEC HTML, Federal Register HTML and selected rendered PDF pages were inspected with AI assistance. Original downloaded bytes and parser offsets have not yet been replayed. Labels and interpretations remain pending human review."
 }
