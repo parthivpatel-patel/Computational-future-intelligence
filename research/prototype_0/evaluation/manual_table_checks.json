@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "release_status": "draft_pending_human_review",
+  "cases": [
+    {
+      "id": "CA16",
+      "document_id": "crwd_2025_ars",
+      "page": 114,
+      "anchor": "Expenses incurred, net of insurance receivable recorded",
+      "expected_usd": 60062000,
+      "note": "Table heading states thousands; net of insurance receivable, not total damages."
+    },
+    {
+      "id": "CA17",
+      "document_id": "crwd_2025_ars",
+      "page": 114,
+      "anchor": "Payments made / cash received (38,917)",
+      "expected_usd": -38917000,
+      "note": "Negative amount in USD thousands."
+    },
+    {
+      "id": "CA18",
+      "document_id": "crwd_2025_ars",
+      "page": 114,
+      "anchor": "Balance at January 31, 2025 $ 21,145",
+      "expected_usd": 21145000,
+      "note": "Closing balance in USD thousands, not total damages."
+    }
+  ]
+}

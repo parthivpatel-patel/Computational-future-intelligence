@@ -1,0 +1,1467 @@
+{
+  "schema_version": 1,
+  "release_status": "draft_pending_human_review",
+  "purpose": "Public targeted diagnostics, not exhaustive or held-out; annotations require independent review.",
+  "cases": [
+    {
+      "kind": "positive",
+      "id": "CR01",
+      "document_id": "crwd_2024_8k",
+      "anchor": "sensor configuration update",
+      "location": "Item 8.01",
+      "expect": {
+        "categories": [
+          "event_report",
+          "causal_attribution"
+        ],
+        "dates": [
+          "2024-07-19"
+        ],
+        "entity_ids": [
+          "org_crowdstrike_holdings"
+        ]
+      },
+      "interpretation": "Issuer reports a software update that caused outages; this is a reported event, not independently established causality.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "CR02",
+      "document_id": "crwd_2024_8k",
+      "anchor": "not caused by a cyberattack",
+      "location": "Item 8.01",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "The issuer denies a cyberattack as the cause. Do not reverse the negation.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "CR03",
+      "document_id": "crwd_2024_8k",
+      "anchor": "4:09 UTC",
+      "location": "Item 8.01",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "time_warnings": [
+          "no_unique_full_date_in_sentence"
+        ]
+      },
+      "interpretation": "Release time is stated; under the current sentence-only normalization contract the year is not resolved.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "CR04",
+      "document_id": "crwd_2024_8k",
+      "anchor": "5:27 UTC",
+      "location": "Item 8.01",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "time_warnings": [
+          "no_unique_full_date_in_sentence"
+        ]
+      },
+      "interpretation": "Reversion time is distinct from the release time. Do not assign a full date based only on this sentence.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "negative",
+      "id": "CR05",
+      "document_id": "crwd_2024_8k",
+      "anchor": "par value",
+      "location": "Cover page",
+      "expect": {},
+      "interpretation": "Nominal share value in filing furniture is not operational event evidence.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DL01",
+      "document_id": "dal_2024_8k",
+      "anchor": "operational disruption resulting",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "event_report",
+          "causal_attribution"
+        ],
+        "dates": [
+          "2024-07-19"
+        ],
+        "entity_ids": [
+          "org_delta_air_lines"
+        ]
+      },
+      "interpretation": "Delta attributes its disruption to the outage; the source is Delta's assertion.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DL02",
+      "document_id": "dal_2024_8k",
+      "anchor": "7,000 flight cancellations",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "event_report"
+        ],
+        "qualifiers": [
+          "approximate"
+        ]
+      },
+      "interpretation": "The issuer describes roughly seven thousand cancellations in five days.",
+      "review_status": "pending_human_review",
+      "context_anchor": "causing approximately"
+    },
+    {
+      "kind": "positive",
+      "id": "DL03",
+      "document_id": "dal_2024_8k",
+      "anchor": "at least $500 million",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "legal_claim",
+          "financial_figure"
+        ],
+        "qualifiers": [
+          "lower_bound",
+          "alleged"
+        ],
+        "usd": [
+          500000000
+        ],
+        "entity_ids": [
+          "org_microsoft"
+        ],
+        "ambiguous_entities": [
+          "CrowdStrike"
+        ]
+      },
+      "interpretation": "The amount is a lower-bound damages assertion, not a court award. Bare CrowdStrike is ambiguous in the current registry.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DL04",
+      "document_id": "dal_2024_8k",
+      "anchor": "estimated to be $380 million",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "financial_figure"
+        ],
+        "qualifiers": [
+          "estimated"
+        ],
+        "usd": [
+          380000000
+        ]
+      },
+      "interpretation": "September-quarter estimated revenue effect; do not treat it as the amount awarded.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DL05",
+      "document_id": "dal_2024_8k",
+      "anchor": "estimated at $170 million",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "financial_figure"
+        ],
+        "qualifiers": [
+          "estimated"
+        ],
+        "usd": [
+          170000000
+        ]
+      },
+      "interpretation": "Estimated non-fuel expense from the outage and recovery.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DL06",
+      "document_id": "dal_2024_8k",
+      "anchor": "$50 million lower",
+      "location": "Item 7.01",
+      "expect": {
+        "categories": [
+          "financial_figure"
+        ],
+        "qualifiers": [
+          "estimated"
+        ],
+        "usd": [
+          50000000
+        ]
+      },
+      "interpretation": "Estimated fuel expense reduction, not a further expense increase.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DA01",
+      "document_id": "dal_2024_10k",
+      "anchor": "significantly disrupted by the CrowdStrike-caused outage",
+      "location": "Management's Discussion and Analysis",
+      "expect": {
+        "categories": [
+          "event_report",
+          "causal_attribution"
+        ]
+      },
+      "interpretation": "Annual report attributes a July 2024 disruption to the same outage; do not introduce a second event.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DA02",
+      "document_id": "dal_2024_10k",
+      "anchor": "approximately $380 million",
+      "location": "Management's Discussion and Analysis",
+      "expect": {
+        "categories": [
+          "financial_figure"
+        ],
+        "qualifiers": [
+          "estimated",
+          "approximate"
+        ],
+        "usd": [
+          380000000
+        ]
+      },
+      "interpretation": "Annual-report estimate of revenue impact. Later disclosure must not be admitted into earlier replay.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DA03",
+      "document_id": "dal_2024_10k",
+      "anchor": "additional operating expenses",
+      "location": "Management's Discussion and Analysis",
+      "expect": {
+        "categories": [
+          "financial_figure",
+          "causal_attribution"
+        ],
+        "qualifiers": [
+          "approximate"
+        ],
+        "usd": [
+          170000000
+        ]
+      },
+      "interpretation": "Incremental expenses attributed to the outage.",
+      "review_status": "pending_human_review",
+      "context_anchor": "outage and operational recovery"
+    },
+    {
+      "kind": "positive",
+      "id": "DA04",
+      "document_id": "dal_2024_10k",
+      "anchor": "Fuel expense was approximately $50 million lower",
+      "location": "Management's Discussion and Analysis",
+      "expect": {
+        "categories": [
+          "financial_figure",
+          "causal_attribution"
+        ],
+        "qualifiers": [
+          "approximate"
+        ],
+        "usd": [
+          50000000
+        ]
+      },
+      "interpretation": "Fuel savings rather than an additional loss.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DA05",
+      "document_id": "dal_2024_10k",
+      "anchor": "Port Authority contribution of approximately $500 million",
+      "location": "Management's Discussion and Analysis or financial statement notes",
+      "expect": {
+        "categories": [
+          "financial_figure"
+        ],
+        "usd": [
+          500000000
+        ],
+        "exclude_entity_ids": [
+          "org_microsoft",
+          "org_crowdstrike_holdings",
+          "org_crowdstrike_inc"
+        ]
+      },
+      "interpretation": "Unrelated capital project financing; the numerical coincidence must not imply an outage relationship.",
+      "review_status": "pending_human_review",
+      "context_anchor": "project cost"
+    },
+    {
+      "kind": "positive",
+      "id": "US01",
+      "document_id": "ustr_2024_sep",
+      "anchor": "propose increasing tariff rates for certain",
+      "location": "PDF page 1 (FR 76581), Summary",
+      "expect": {
+        "categories": [
+          "policy_proposal"
+        ],
+        "qualifiers": [
+          "proposed"
+        ]
+      },
+      "interpretation": "Proposal for tungsten, wafers and polysilicon; decision to propose is not final imposition.",
+      "review_status": "pending_human_review",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "positive",
+      "id": "US02",
+      "document_id": "ustr_2024_sep",
+      "anchor": "three subheadings to 25 percent",
+      "location": "PDF page 7 (FR 76587), critical minerals",
+      "expect": {
+        "categories": [
+          "policy_proposal"
+        ],
+        "qualifiers": [
+          "proposed"
+        ],
+        "percent": [
+          25
+        ]
+      },
+      "interpretation": "Proposed tungsten tariff rate; not yet final in this notice.",
+      "review_status": "pending_human_review",
+      "pages": [
+        7
+      ]
+    },
+    {
+      "kind": "positive",
+      "id": "US03",
+      "document_id": "ustr_2024_sep",
+      "anchor": "rates for these two subheadings to 50 percent",
+      "location": "PDF page 8 (FR 76588), solar cells",
+      "expect": {
+        "categories": [
+          "policy_proposal"
+        ],
+        "qualifiers": [
+          "proposed"
+        ],
+        "percent": [
+          50
+        ]
+      },
+      "interpretation": "Proposed polysilicon and wafer tariff rate.",
+      "review_status": "pending_human_review",
+      "pages": [
+        8
+      ]
+    },
+    {
+      "kind": "negative",
+      "id": "US04",
+      "document_id": "ustr_2024_sep",
+      "anchor": "The meeting will be held in Chattanooga",
+      "location": "PDF page 1 (FR 76581), preceding TVA notice",
+      "expect": {},
+      "interpretation": "This meeting is outside the USTR notice.",
+      "review_status": "pending_human_review",
+      "pages": [
+        1
+      ],
+      "outside_scope": true
+    },
+    {
+      "kind": "positive",
+      "id": "UD01",
+      "document_id": "ustr_2024_dec",
+      "anchor": "January 1, 2025, at 12:01 a.m.",
+      "location": "PDF page 1 (FR 101682), Dates",
+      "expect": {
+        "categories": [
+          "effective_date",
+          "timestamped_statement"
+        ],
+        "dates": [
+          "2025-01-01"
+        ],
+        "timestamps": [
+          "2025-01-01T00:01:00-05:00"
+        ]
+      },
+      "interpretation": "Summary gives the stated effective date and EST clock time.",
+      "review_status": "pending_human_review",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "positive",
+      "id": "UD02",
+      "document_id": "ustr_2024_dec",
+      "anchor": "increase tariffs on the 3 tungsten",
+      "location": "PDF page 2 (FR 101683), USTR responses",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ],
+        "percent": [
+          25
+        ]
+      },
+      "interpretation": "Final determination covering three tungsten subheadings.",
+      "review_status": "pending_human_review",
+      "pages": [
+        2
+      ]
+    },
+    {
+      "kind": "positive",
+      "id": "UD03",
+      "document_id": "ustr_2024_dec",
+      "anchor": "increase tariffs on polysilicon and wafers",
+      "location": "PDF page 2 (FR 101683), USTR responses",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ],
+        "percent": [
+          50
+        ]
+      },
+      "interpretation": "Final determination covering polysilicon and wafers.",
+      "review_status": "pending_human_review",
+      "pages": [
+        2
+      ]
+    },
+    {
+      "kind": "positive",
+      "id": "UD04",
+      "document_id": "ustr_2024_dec",
+      "anchor": "eastern daylight time on January 1, 2025",
+      "location": "PDF page 2 (FR 101683), foreign trade zones",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "time_warnings": [
+          "tz_label_contradicts_calendar"
+        ]
+      },
+      "interpretation": "Literal EDT conflicts with January calendar; preserve ambiguity and do not silently normalize.",
+      "review_status": "pending_human_review",
+      "pages": [
+        2
+      ],
+      "forbid_resolved_timestamp": true,
+      "context_anchor": "foreign trade zone"
+    },
+    {
+      "kind": "positive",
+      "id": "NI01",
+      "document_id": "ustr_nicaragua_2025",
+      "anchor": "additional duties of up to 100 percent",
+      "location": "Background",
+      "expect": {
+        "categories": [
+          "policy_proposal"
+        ],
+        "percent": [
+          100
+        ]
+      },
+      "interpretation": "An earlier proposal, not the implemented rate.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "NI02",
+      "document_id": "ustr_nicaragua_2025",
+      "anchor": "15 percent tariff that is phased-in",
+      "location": "Background",
+      "expect": {
+        "percent": [
+          15,
+          10
+        ],
+        "dates": [
+          "2026-01-01",
+          "2027-01-01",
+          "2028-01-01"
+        ]
+      },
+      "interpretation": "The schedule has multiple effective years; do not attach all rates to one date.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "NI03",
+      "document_id": "ustr_nicaragua_2025",
+      "anchor": "effective January 1, 2026",
+      "location": "Implementation of Action",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2026-01-01"
+        ]
+      },
+      "interpretation": "Implementation starts in 2026; publication occurred in December 2025.",
+      "review_status": "pending_human_review",
+      "context_anchor": "modified by the Annex"
+    },
+    {
+      "kind": "positive",
+      "id": "NI04",
+      "document_id": "ustr_nicaragua_2025",
+      "anchor": "If it is determined that additional leverage is needed",
+      "location": "Implementation of Action",
+      "expect": {
+        "qualifiers": [
+          "conditional",
+          "forward_looking"
+        ]
+      },
+      "interpretation": "Potential later action is conditional, not an enacted tariff.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "CN01",
+      "document_id": "cbp_china_2025",
+      "anchor": "from 10 percent to 20 percent",
+      "location": "Supplementary Information",
+      "expect": {
+        "percent": [
+          10,
+          20
+        ],
+        "dates": [
+          "2025-03-04"
+        ]
+      },
+      "interpretation": "The old and new rates occur in one statement; do not sum them.",
+      "review_status": "pending_human_review",
+      "context_anchor": "The new E.O. increases"
+    },
+    {
+      "kind": "positive",
+      "id": "CN02",
+      "document_id": "cbp_china_2025",
+      "anchor": "eastern standard time on February 4, 2025",
+      "location": "Supplementary Information",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "timestamps": [
+          "2025-02-04T00:01:00-05:00"
+        ]
+      },
+      "interpretation": "Historical earlier implementation time.",
+      "review_status": "pending_human_review",
+      "context_anchor": "was modified"
+    },
+    {
+      "kind": "positive",
+      "id": "CN03",
+      "document_id": "cbp_china_2025",
+      "anchor": "before 12:01 a.m. eastern standard time on March 7, 2025",
+      "location": "Supplementary Information",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "qualifiers": [
+          "conditional"
+        ]
+      },
+      "interpretation": "In-transit exception contains several dates; avoid assigning the wrong date to a clock time.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IC01",
+      "document_id": "itc_ice_2025",
+      "anchor": "The complaint alleges violations",
+      "location": "Supplementary Information",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "qualifiers": [
+          "alleged"
+        ]
+      },
+      "interpretation": "Allegation in the complaint is distinct from an adjudicated finding.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IC02",
+      "document_id": "itc_ice_2025",
+      "anchor": "forty-nine percent (49%)",
+      "location": "Commission determination",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ],
+        "percent": [
+          49
+        ]
+      },
+      "interpretation": "Bond during Presidential review, not a general tariff rate.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IC03",
+      "document_id": "itc_ice_2025",
+      "anchor": "Commission vote for this determination",
+      "location": "Commission determination",
+      "expect": {
+        "dates": [
+          "2025-02-13"
+        ]
+      },
+      "interpretation": "Vote date is not filing or publication date.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IN01",
+      "document_id": "cbp_india_2025",
+      "anchor": "eastern daylight time on August 27, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date",
+          "timestamped_statement"
+        ],
+        "timestamps": [
+          "2025-08-27T00:01:00-04:00"
+        ]
+      },
+      "interpretation": "August effective time uses daylight time.",
+      "review_status": "pending_human_review",
+      "context_anchor": "duties set out in the Annex"
+    },
+    {
+      "kind": "positive",
+      "id": "IN02",
+      "document_id": "cbp_india_2025",
+      "anchor": "ad valorem rate of duty of 25 percent",
+      "location": "Supplementary Information",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ],
+        "percent": [
+          25
+        ]
+      },
+      "interpretation": "Additional duty under the historical order, with exceptions elsewhere.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IN03",
+      "document_id": "cbp_india_2025",
+      "anchor": "shall not be subject to such additional duty if",
+      "location": "Supplementary Information",
+      "expect": {
+        "qualifiers": [
+          "negated",
+          "conditional"
+        ],
+        "dates": [
+          "2025-08-27",
+          "2025-09-17"
+        ]
+      },
+      "interpretation": "Conditional in-transit exception requires the specified dates and certification.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "IN04",
+      "document_id": "cbp_india_2025",
+      "anchor": "unless subject to existing or future actions",
+      "location": "Supplementary Information",
+      "expect": {
+        "qualifiers": [
+          "conditional",
+          "negated"
+        ]
+      },
+      "interpretation": "Section 232 exception prevents automatic stacking of this additional duty.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DM01",
+      "document_id": "cbp_deminimis_2025",
+      "anchor": "valued at $800 or less",
+      "location": "Summary",
+      "expect": {
+        "usd": [
+          800
+        ],
+        "categories": [
+          "financial_figure"
+        ]
+      },
+      "interpretation": "Value threshold in the historical exemption, not a damage estimate.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DM02",
+      "document_id": "cbp_deminimis_2025",
+      "anchor": "eastern daylight time on August 29, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "timestamped_statement"
+        ],
+        "timestamps": [
+          "2025-08-29T00:01:00-04:00"
+        ]
+      },
+      "interpretation": "Effective time predates notice publication; do not treat publication as event time.",
+      "review_status": "pending_human_review",
+      "context_anchor": "amendments outlined herein"
+    },
+    {
+      "kind": "positive",
+      "id": "DM03",
+      "document_id": "cbp_deminimis_2025",
+      "anchor": "16 percent: $80 per item",
+      "location": "Specific Duty",
+      "expect": {
+        "percent": [
+          16
+        ],
+        "usd": [
+          80
+        ]
+      },
+      "interpretation": "Lower rate band uses a strict less-than boundary.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DM04",
+      "document_id": "cbp_deminimis_2025",
+      "anchor": "25 percent (inclusive): $160 per item",
+      "location": "Specific Duty",
+      "expect": {
+        "percent": [
+          16,
+          25
+        ],
+        "usd": [
+          160
+        ]
+      },
+      "interpretation": "Middle band includes 25 percent; price is per package, not percent.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "DM05",
+      "document_id": "cbp_deminimis_2025",
+      "anchor": "$200 per item",
+      "location": "Specific Duty",
+      "expect": {
+        "percent": [
+          25
+        ],
+        "usd": [
+          200
+        ]
+      },
+      "interpretation": "Upper band is above 25 percent; rate and dollar amount must remain distinct.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "ST01",
+      "document_id": "bis_steel_2025",
+      "anchor": "This notice certifies that adequate systems",
+      "location": "Summary",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Certification of collection systems; not a new numerical tariff.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "ST02",
+      "document_id": "bis_steel_2025",
+      "anchor": "outside of Chapter 76 of the HTS",
+      "location": "Background",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Aluminum certification scope excludes Chapter 76 in the stated clause.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "kind": "positive",
+      "id": "ST03",
+      "document_id": "bis_steel_2025",
+      "anchor": "articles in Annex 1 to Proclamation 10896",
+      "location": "Background",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Steel certification identifies the annex; no rate is stated in this assertion.",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FA01",
+      "document_id": "faa_787_seat_2025",
+      "anchor": "This AD is effective July 8, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-07-08"
+        ]
+      },
+      "interpretation": "Effective date, not publication date.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FA02",
+      "document_id": "faa_787_seat_2025",
+      "anchor": "possibly manufactured with an incorrect titanium alloy material",
+      "location": "Summary",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "The notice describes possible material nonconformity in parts, not a verified defect in every aircraft.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FA03",
+      "document_id": "faa_787_seat_2025",
+      "anchor": "the FAA proposed to require an inspection",
+      "location": "Background",
+      "expect": {
+        "categories": [
+          "policy_proposal"
+        ],
+        "qualifiers": [
+          "proposed"
+        ]
+      },
+      "interpretation": "Past proposed requirement, distinct from final directive.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FB01",
+      "document_id": "faa_md11_2025",
+      "anchor": "This AD is effective on December 1, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-12-01"
+        ]
+      },
+      "interpretation": "Effective date of published directive.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FB02",
+      "document_id": "faa_md11_2025",
+      "anchor": "The FAA must receive comments on this AD by December 29, 2025",
+      "location": "Dates",
+      "expect": {
+        "dates": [
+          "2025-12-29"
+        ]
+      },
+      "interpretation": "Comment deadline, not effective date.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FB03",
+      "document_id": "faa_md11_2025",
+      "anchor": "cause of the detachment is currently under investigation",
+      "location": "Background",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Cause is unresolved in the cited notice; do not attribute fault.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FC01",
+      "document_id": "faa_787_deck_2025",
+      "anchor": "This AD is effective January 13, 2026",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2026-01-13"
+        ]
+      },
+      "interpretation": "Future effective date at publication.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FC02",
+      "document_id": "faa_787_deck_2025",
+      "anchor": "pressure deck splice fittings that were possibly manufactured",
+      "location": "Summary",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Reported possibility of nonconforming material; not a resolved supplier identity.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FD01",
+      "document_id": "faa_737_cowl_2025",
+      "anchor": "This AD is effective April 8, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-04-08"
+        ]
+      },
+      "interpretation": "Effective date of final rule.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "FD02",
+      "document_id": "faa_737_cowl_2025",
+      "anchor": "The Director of the Federal Register approved the incorporation",
+      "location": "Dates",
+      "expect": {
+        "dates": [
+          "2025-04-08"
+        ]
+      },
+      "interpretation": "Incorporation date; not the date of an operational incident.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "PH01",
+      "document_id": "fda_ocaliva_2025",
+      "anchor": "Withdrawal of Approval of New Drug Application",
+      "location": "Title",
+      "expect": {},
+      "interpretation": "Drug approval withdrawal is a regulatory event; title alone should not be a separately emitted assertion.",
+      "kind": "negative",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "PH02",
+      "document_id": "fda_zulresso_2025",
+      "anchor": "Approval is withdrawn as of April 14, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-04-14"
+        ]
+      },
+      "interpretation": "Withdrawal effective date.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "PH03",
+      "document_id": "fda_zulresso_2025",
+      "anchor": "no longer marketed and requested",
+      "location": "Summary",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "Manufacturer requested withdrawal after ending marketing; not proof of a safety recall.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "PH04",
+      "document_id": "fda_zulresso_2025",
+      "anchor": "without prejudice to refiling",
+      "location": "Supplementary Information",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "Preserves the possibility of a future filing, not approval reinstatement.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "SO01",
+      "document_id": "ita_solar_2025",
+      "anchor": "are being, or are likely to be, sold",
+      "location": "Summary",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ]
+      },
+      "interpretation": "Agency determination, with likelihood language retained.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "SO02",
+      "document_id": "ita_solar_2025",
+      "anchor": "through March 31, 2024",
+      "location": "Summary",
+      "expect": {
+        "dates": [
+          "2023-10-01",
+          "2024-03-31"
+        ]
+      },
+      "interpretation": "Investigation period, not effective date.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "SO03",
+      "document_id": "ita_solar_2025",
+      "anchor": "Applicable April 25, 2025",
+      "location": "Dates",
+      "expect": {
+        "categories": [
+          "effective_date"
+        ],
+        "dates": [
+          "2025-04-25"
+        ]
+      },
+      "interpretation": "Applicability date.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "SO04",
+      "document_id": "itc_solar_2025",
+      "anchor": "preliminarily determined by the Department of Commerce",
+      "location": "Summary",
+      "expect": {
+        "categories": [
+          "policy_determination"
+        ]
+      },
+      "interpretation": "Preliminary findings are not final.",
+      "kind": "positive",
+      "review_status": "pending_human_review"
+    },
+    {
+      "id": "SO05",
+      "document_id": "itc_solar_2025",
+      "anchor": "products covered by the scope of the antidumping and countervailing",
+      "location": "Scope",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Exclusions for prior Chinese orders; no company-level exposure inferred.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "context_anchor": "excluded from the scope"
+    },
+    {
+      "id": "CA01",
+      "document_id": "crwd_2025_ars",
+      "anchor": "released a content configuration update",
+      "location": "Physical PDF page 24",
+      "expect": {
+        "categories": [
+          "event_report",
+          "causal_attribution"
+        ],
+        "dates": [
+          "2024-07-19"
+        ]
+      },
+      "interpretation": "Historical report of the update and crashes, not a new event.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        24
+      ]
+    },
+    {
+      "id": "CA02",
+      "document_id": "crwd_2025_ars",
+      "anchor": "expect to continue to incur, significant costs",
+      "location": "Physical PDF page 24",
+      "expect": {
+        "qualifiers": [
+          "forward_looking"
+        ]
+      },
+      "interpretation": "Ongoing anticipated costs are not a quantified realized loss.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        24
+      ]
+    },
+    {
+      "id": "CA03",
+      "document_id": "crwd_2025_ars",
+      "anchor": "We are party to a number of legal proceedings",
+      "location": "Physical PDF page 25",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ]
+      },
+      "interpretation": "Litigation exists; no finding of liability is stated.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        25
+      ]
+    },
+    {
+      "id": "CA04",
+      "document_id": "crwd_2025_ars",
+      "anchor": "insurance coverage will not cover all costs",
+      "location": "Physical PDF page 25",
+      "expect": {
+        "qualifiers": [
+          "negated",
+          "forward_looking"
+        ]
+      },
+      "interpretation": "Expected incomplete insurance coverage.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        25
+      ]
+    },
+    {
+      "id": "CA05",
+      "document_id": "crwd_2025_ars",
+      "anchor": "not reasonably possible to quantify the precise impact",
+      "location": "Physical PDF page 64",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "No precise total impact can be estimated in this statement.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        64
+      ]
+    },
+    {
+      "id": "CA06",
+      "document_id": "crwd_2025_ars",
+      "anchor": "experienced delays in creating sales opportunities",
+      "location": "Physical PDF page 64",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Reported sales delays; not an explicit revenue amount.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        64
+      ]
+    },
+    {
+      "id": "CA07",
+      "document_id": "crwd_2025_ars",
+      "anchor": "On July 30, 2024, a putative class action lawsuit",
+      "location": "Physical PDF page 113",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "dates": [
+          "2024-07-30"
+        ],
+        "qualifiers": [
+          "alleged"
+        ]
+      },
+      "interpretation": "Filing and allegations, not a judgment.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        113
+      ]
+    },
+    {
+      "id": "CA08",
+      "document_id": "crwd_2025_ars",
+      "anchor": "On August 5, 2024, a putative class action lawsuit",
+      "location": "Physical PDF page 113",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "dates": [
+          "2024-08-05"
+        ],
+        "entity_ids": [
+          "org_crowdstrike_inc"
+        ],
+        "qualifiers": [
+          "alleged"
+        ]
+      },
+      "interpretation": "Operating subsidiary is named, not necessarily the parent.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        113
+      ]
+    },
+    {
+      "id": "CA09",
+      "document_id": "crwd_2025_ars",
+      "anchor": "On February 4, 2025, CrowdStrike, Inc. filed a motion",
+      "location": "Physical PDF page 113",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "dates": [
+          "2025-02-04"
+        ],
+        "entity_ids": [
+          "org_crowdstrike_inc"
+        ]
+      },
+      "interpretation": "Motion to dismiss does not establish dismissal.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        113
+      ]
+    },
+    {
+      "id": "CA10",
+      "document_id": "crwd_2025_ars",
+      "anchor": "On October 25, 2024, Delta Airlines, Inc.",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "dates": [
+          "2024-10-25"
+        ],
+        "entity_ids": [
+          "org_delta_air_lines",
+          "org_crowdstrike_inc"
+        ],
+        "qualifiers": [
+          "alleged"
+        ]
+      },
+      "interpretation": "Delta sued operating subsidiary; claims remain allegations.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA11",
+      "document_id": "crwd_2025_ars",
+      "anchor": "Delta is seeking unspecified monetary damages",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ]
+      },
+      "interpretation": "No fixed award or amount in this passage.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA12",
+      "document_id": "crwd_2025_ars",
+      "anchor": "On December 16, 2024, CrowdStrike, Inc. filed a motion",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "dates": [
+          "2024-12-16"
+        ],
+        "entity_ids": [
+          "org_crowdstrike_inc"
+        ]
+      },
+      "interpretation": "Motion to dismiss, not an adjudicated outcome.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA13",
+      "document_id": "crwd_2025_ars",
+      "anchor": "no accrual is established",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "Conditional accounting policy; not a blanket finding of no liability.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA14",
+      "document_id": "crwd_2025_ars",
+      "anchor": "it is not possible to estimate the amount of any loss",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "Loss estimate unavailable for the described proceedings.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA15",
+      "document_id": "crwd_2025_ars",
+      "anchor": "Certain costs may be recoverable",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "qualifiers": [
+          "forward_looking"
+        ]
+      },
+      "interpretation": "Insurance recovery conditional, not guaranteed.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA19",
+      "document_id": "crwd_2025_ars",
+      "anchor": "there is no impact on the Company’s consolidated statement of operations",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "Specific settlement offers offset by insurance, not entire incident impact.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA20",
+      "document_id": "crwd_2025_ars",
+      "anchor": "par value $0.0005 per share",
+      "location": "Physical PDF page 1",
+      "expect": {},
+      "interpretation": "Stock par value is not incident evidence.",
+      "kind": "negative",
+      "review_status": "pending_human_review",
+      "pages": [
+        1
+      ]
+    }
+  ],
+  "excluded_sources": [],
+  "revision": 4,
+  "source_review_note": "Four user-supplied SEC captures were processed locally. All 36 SEC reference anchors matched uniquely in an independent normalized text layer, including three manual table checks excluded from the automated scorer. Source snapshots are not published. No human review approval or pinned engine SEC replay is claimed."
+}

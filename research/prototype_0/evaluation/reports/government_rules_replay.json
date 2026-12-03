@@ -1,0 +1,485 @@
+{
+  "schema_version": 1,
+  "engine_revision": "ec35b81485a17a03890960c84a83f9252df49d7c",
+  "evaluation_revision": "6abc1a3d13700b74b90844bc25864cdcd3f0a443",
+  "run_url": "https://github.com/parthivpatel-patel/Computational-future-intelligence/actions/runs/46902283906",
+  "job_id": 143534857339,
+  "method": "rules_only",
+  "labels_status": "draft_pending_human_review",
+  "note": "Recorded from actual CI output; targeted public diagnostic coverage, not corpus precision/recall. Source byte hashes can vary between fetches; do not assume immutable publisher responses.",
+  "acquisition": [
+    {
+      "bytes": 465024,
+      "id": "ustr_2024_sep",
+      "sha256": "e83f46c0039b8e647eb9197b48aac363b272f36d6775940389a767d8f2841917"
+    },
+    {
+      "bytes": 195390,
+      "id": "ustr_2024_dec",
+      "sha256": "b8f8eaa6c8422e4b4d2ddf931fc6db7b8e47bd456bd3a227a479d24c60e28b67"
+    },
+    {
+      "bytes": 10150,
+      "id": "ustr_nicaragua_2025",
+      "sha256": "856b32cffdce5ae7f64ebbdb7ff677e949c7fddbede354fecca1f07e3081f8bd"
+    },
+    {
+      "bytes": 21368,
+      "id": "cbp_china_2025",
+      "sha256": "e8d00a2422c7247f30fcddad9a4c2fabbde0b48f765f9292e8617ced46bb7abd"
+    },
+    {
+      "bytes": 8940,
+      "id": "itc_ice_2025",
+      "sha256": "97ab6b30ad62b41b5bcb44292f82a90fe13a841ea638425acb4232f364635505"
+    },
+    {
+      "bytes": 21148,
+      "id": "cbp_india_2025",
+      "sha256": "7febe8d047d9642a01bc649bd0f5da0c62149ff06c4e665fbbbcff7a3e7477ac"
+    },
+    {
+      "bytes": 26865,
+      "id": "cbp_deminimis_2025",
+      "sha256": "986d7197c0e1b88977bb3a0dc5217cbaf41766cb03aca4eb09adcc4cb9f0c4a5"
+    },
+    {
+      "bytes": 2974,
+      "id": "bis_steel_2025",
+      "sha256": "708871b7fe12dce8d82ba8017c7b2c6ad76c9efdddb562f3a9a2793d2fe31a48"
+    },
+    {
+      "bytes": 18754,
+      "id": "faa_787_seat_2025",
+      "sha256": "d7dbfd960fac4316499c1a8ce0dcb5ef7ac1b2203ccd3e34eabc6c692e96e03c"
+    },
+    {
+      "bytes": 15125,
+      "id": "faa_md11_2025",
+      "sha256": "ebdbbd14e78bea943a8f4ceece520e4c1495af80536bb6d1bdb8f0b91e51dd1c"
+    },
+    {
+      "bytes": 19786,
+      "id": "faa_787_deck_2025",
+      "sha256": "b9c3daaa942c899e00babf01cf58234523a909e27333c56cf48d1756e41f7b4d"
+    },
+    {
+      "bytes": 48038,
+      "id": "faa_737_cowl_2025",
+      "sha256": "3cc494dee605db59f08f143bd28fffbc4ae50440c40d617167d44518ab07694b"
+    },
+    {
+      "bytes": 9210,
+      "id": "fda_ocaliva_2025",
+      "sha256": "194eaa73b275658351e8fec3b71a042a009907755391b66785fa9481e5646207"
+    },
+    {
+      "bytes": 3365,
+      "id": "fda_zulresso_2025",
+      "sha256": "56fafd57ae4dbc49d3f996575cfe6d2d5dc839bb8ec438a280ef92f1c69bb5b9"
+    },
+    {
+      "bytes": 37568,
+      "id": "ita_solar_2025",
+      "sha256": "5f499c44fb8c88fb9e9fed50f30b8ebf1a6fa30b508fee588e66d1579c9e6846"
+    },
+    {
+      "bytes": 23751,
+      "id": "itc_solar_2025",
+      "sha256": "054fa8a053ecadc34c787db5fac65e8fb8d7fc082347ebd3dd630cb18367c439"
+    }
+  ],
+  "diagnostics": {
+    "case_counts": {
+      "negative": {
+        "blocked": 0,
+        "fail": 0,
+        "pass": 2,
+        "pass_rate_all_cases": 1,
+        "total": 2
+      },
+      "positive": {
+        "blocked": 0,
+        "fail": 23,
+        "pass": 24,
+        "pass_rate_all_cases": 0.5106382978723404,
+        "total": 47
+      }
+    },
+    "case_results": [
+      {
+        "detail": "",
+        "document_id": "ustr_2024_sep",
+        "id": "US01",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "ustr_2024_sep",
+        "id": "US02",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "ustr_2024_sep",
+        "id": "US03",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "matching_outputs=0",
+        "document_id": "ustr_2024_sep",
+        "id": "US04",
+        "kind": "negative",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "ustr_2024_dec",
+        "id": "UD01",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "ustr_2024_dec",
+        "id": "UD02",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "ustr_2024_dec",
+        "id": "UD03",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "ustr_2024_dec",
+        "id": "UD04",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "ustr_nicaragua_2025",
+        "id": "NI01",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "ustr_nicaragua_2025",
+        "id": "NI02",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "ustr_nicaragua_2025",
+        "id": "NI03",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "ustr_nicaragua_2025",
+        "id": "NI04",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "",
+        "document_id": "cbp_china_2025",
+        "id": "CN01",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "timestamps",
+        "document_id": "cbp_china_2025",
+        "id": "CN02",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "",
+        "document_id": "cbp_china_2025",
+        "id": "CN03",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "itc_ice_2025",
+        "id": "IC01",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "itc_ice_2025",
+        "id": "IC02",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "itc_ice_2025",
+        "id": "IC03",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "",
+        "document_id": "cbp_india_2025",
+        "id": "IN01",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "cbp_india_2025",
+        "id": "IN02",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "",
+        "document_id": "cbp_india_2025",
+        "id": "IN03",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "cbp_india_2025",
+        "id": "IN04",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "",
+        "document_id": "cbp_deminimis_2025",
+        "id": "DM01",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "cbp_deminimis_2025",
+        "id": "DM02",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "cbp_deminimis_2025",
+        "id": "DM03",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "cbp_deminimis_2025",
+        "id": "DM04",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "cbp_deminimis_2025",
+        "id": "DM05",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "bis_steel_2025",
+        "id": "ST01",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "bis_steel_2025",
+        "id": "ST02",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "bis_steel_2025",
+        "id": "ST03",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "",
+        "document_id": "faa_787_seat_2025",
+        "id": "FA01",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "faa_787_seat_2025",
+        "id": "FA02",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "",
+        "document_id": "faa_787_seat_2025",
+        "id": "FA03",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "faa_md11_2025",
+        "id": "FB01",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "faa_md11_2025",
+        "id": "FB02",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "faa_md11_2025",
+        "id": "FB03",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "",
+        "document_id": "faa_787_deck_2025",
+        "id": "FC01",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "categories",
+        "document_id": "faa_787_deck_2025",
+        "id": "FC02",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "",
+        "document_id": "faa_737_cowl_2025",
+        "id": "FD01",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "faa_737_cowl_2025",
+        "id": "FD02",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "matching_outputs=0",
+        "document_id": "fda_ocaliva_2025",
+        "id": "PH01",
+        "kind": "negative",
+        "status": "pass"
+      },
+      {
+        "detail": "",
+        "document_id": "fda_zulresso_2025",
+        "id": "PH02",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "fda_zulresso_2025",
+        "id": "PH03",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "fda_zulresso_2025",
+        "id": "PH04",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "ita_solar_2025",
+        "id": "SO01",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "ita_solar_2025",
+        "id": "SO02",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "",
+        "document_id": "ita_solar_2025",
+        "id": "SO03",
+        "kind": "positive",
+        "status": "pass"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "itc_solar_2025",
+        "id": "SO04",
+        "kind": "positive",
+        "status": "fail"
+      },
+      {
+        "detail": "no_valid_matching_claim",
+        "document_id": "itc_solar_2025",
+        "id": "SO05",
+        "kind": "positive",
+        "status": "fail"
+      }
+    ],
+    "document_blockers": {},
+    "integrity": {
+      "invalid_claims": 0,
+      "invalid_reasons": {},
+      "total_claims": 288,
+      "valid_quote_and_provenance_rate": 1
+    }
+  },
+  "evaluation_exit": 1,
+  "external_model_calls": 0,
+  "requested_ids": [
+    "bis_steel_2025",
+    "cbp_china_2025",
+    "cbp_deminimis_2025",
+    "cbp_india_2025",
+    "faa_737_cowl_2025",
+    "faa_787_deck_2025",
+    "faa_787_seat_2025",
+    "faa_md11_2025",
+    "fda_ocaliva_2025",
+    "fda_zulresso_2025",
+    "ita_solar_2025",
+    "itc_ice_2025",
+    "itc_solar_2025",
+    "ustr_2024_dec",
+    "ustr_2024_sep",
+    "ustr_nicaragua_2025"
+  ],
+  "source_count_acquired": 16,
+  "source_count_requested": 16,
+  "unacquired_ids": []
+}
