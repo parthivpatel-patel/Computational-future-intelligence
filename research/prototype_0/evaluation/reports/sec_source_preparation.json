@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "status": "source_anchor_checks_passed_pending_human_review",
+  "capture_count": 4,
+  "unique_anchor_matches": 36,
+  "automated_cases": 33,
+  "manual_table_cases": 3,
+  "physical_pdf_pages": 128,
+  "pinned_engine_sec_replay": "not_run_local_network_access_blocked",
+  "source_identity": "MHT embedded HTML and supplied PDF; not verified byte identical to SEC server responses",
+  "sources": [
+    {
+      "id": "crwd_2024_8k",
+      "format": "html",
+      "sha256": "e85126918435df6025753cf02951824adbaf4f59c6338b4763bcc498db2a1d35",
+      "archive_sha256": "97bb358a9ab3b1426234a0013dafe174753351297290747db75b65593bd7b3de",
+      "bytes": 27509
+    },
+    {
+      "id": "dal_2024_8k",
+      "format": "html",
+      "sha256": "31417fb77da8f9908810ddcfdce9729ba6e7f8bcb122a0c09f8af5e736f39cad",
+      "archive_sha256": "c4e1acd07dfd1b6b005d6007a32ef48d5f40968d9cfe89eb25f618e3fba53e55",
+      "bytes": 29409
+    },
+    {
+      "id": "dal_2024_10k",
+      "format": "html",
+      "sha256": "6ad256d28db8af18cbce9a72062eb4c28e0615aab9c81eba341636c012c41fb4",
+      "archive_sha256": "3b975432f1de8cf9c546c6eace59338a67086a86222495261dca27ee583bb2fd",
+      "bytes": 2639474
+    },
+    {
+      "id": "crwd_2025_ars",
+      "format": "pdf",
+      "sha256": "e777508030fe38fde27dbcc189296a3e579f1ad4c72b614208d9c6e4d7c6d689",
+      "archive_sha256": "e777508030fe38fde27dbcc189296a3e579f1ad4c72b614208d9c6e4d7c6d689",
+      "bytes": 11087631
+    }
+  ]
+}

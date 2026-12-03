@@ -292,7 +292,7 @@
       "kind": "positive",
       "id": "DA05",
       "document_id": "dal_2024_10k",
-      "anchor": "Port Authority contribution",
+      "anchor": "Port Authority contribution of approximately $500 million",
       "location": "Management's Discussion and Analysis or financial statement notes",
       "expect": {
         "categories": [
@@ -1132,14 +1132,336 @@
       "kind": "positive",
       "review_status": "pending_human_review",
       "context_anchor": "excluded from the scope"
-    }
-  ],
-  "excluded_sources": [
+    },
     {
+      "id": "CA01",
       "document_id": "crwd_2025_ars",
-      "reason": "Exact annual report PDF could not be inspected in this session; do not substitute the 10-K or reuse unverified page numbers."
+      "anchor": "released a content configuration update",
+      "location": "Physical PDF page 24",
+      "expect": {
+        "categories": [
+          "event_report",
+          "causal_attribution"
+        ],
+        "dates": [
+          "2024-07-19"
+        ]
+      },
+      "interpretation": "Historical report of the update and crashes, not a new event.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        24
+      ]
+    },
+    {
+      "id": "CA02",
+      "document_id": "crwd_2025_ars",
+      "anchor": "expect to continue to incur, significant costs",
+      "location": "Physical PDF page 24",
+      "expect": {
+        "qualifiers": [
+          "forward_looking"
+        ]
+      },
+      "interpretation": "Ongoing anticipated costs are not a quantified realized loss.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        24
+      ]
+    },
+    {
+      "id": "CA03",
+      "document_id": "crwd_2025_ars",
+      "anchor": "We are party to a number of legal proceedings",
+      "location": "Physical PDF page 25",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ]
+      },
+      "interpretation": "Litigation exists; no finding of liability is stated.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        25
+      ]
+    },
+    {
+      "id": "CA04",
+      "document_id": "crwd_2025_ars",
+      "anchor": "insurance coverage will not cover all costs",
+      "location": "Physical PDF page 25",
+      "expect": {
+        "qualifiers": [
+          "negated",
+          "forward_looking"
+        ]
+      },
+      "interpretation": "Expected incomplete insurance coverage.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        25
+      ]
+    },
+    {
+      "id": "CA05",
+      "document_id": "crwd_2025_ars",
+      "anchor": "not reasonably possible to quantify the precise impact",
+      "location": "Physical PDF page 64",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "No precise total impact can be estimated in this statement.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        64
+      ]
+    },
+    {
+      "id": "CA06",
+      "document_id": "crwd_2025_ars",
+      "anchor": "experienced delays in creating sales opportunities",
+      "location": "Physical PDF page 64",
+      "expect": {
+        "categories": [
+          "other_assertion"
+        ]
+      },
+      "interpretation": "Reported sales delays; not an explicit revenue amount.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        64
+      ]
+    },
+    {
+      "id": "CA07",
+      "document_id": "crwd_2025_ars",
+      "anchor": "On July 30, 2024, a putative class action lawsuit",
+      "location": "Physical PDF page 113",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "dates": [
+          "2024-07-30"
+        ],
+        "qualifiers": [
+          "alleged"
+        ]
+      },
+      "interpretation": "Filing and allegations, not a judgment.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        113
+      ]
+    },
+    {
+      "id": "CA08",
+      "document_id": "crwd_2025_ars",
+      "anchor": "On August 5, 2024, a putative class action lawsuit",
+      "location": "Physical PDF page 113",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "dates": [
+          "2024-08-05"
+        ],
+        "entity_ids": [
+          "org_crowdstrike_inc"
+        ],
+        "qualifiers": [
+          "alleged"
+        ]
+      },
+      "interpretation": "Operating subsidiary is named, not necessarily the parent.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        113
+      ]
+    },
+    {
+      "id": "CA09",
+      "document_id": "crwd_2025_ars",
+      "anchor": "On February 4, 2025, CrowdStrike, Inc. filed a motion",
+      "location": "Physical PDF page 113",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "dates": [
+          "2025-02-04"
+        ],
+        "entity_ids": [
+          "org_crowdstrike_inc"
+        ]
+      },
+      "interpretation": "Motion to dismiss does not establish dismissal.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        113
+      ]
+    },
+    {
+      "id": "CA10",
+      "document_id": "crwd_2025_ars",
+      "anchor": "On October 25, 2024, Delta Airlines, Inc.",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "dates": [
+          "2024-10-25"
+        ],
+        "entity_ids": [
+          "org_delta_air_lines",
+          "org_crowdstrike_inc"
+        ],
+        "qualifiers": [
+          "alleged"
+        ]
+      },
+      "interpretation": "Delta sued operating subsidiary; claims remain allegations.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA11",
+      "document_id": "crwd_2025_ars",
+      "anchor": "Delta is seeking unspecified monetary damages",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ]
+      },
+      "interpretation": "No fixed award or amount in this passage.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA12",
+      "document_id": "crwd_2025_ars",
+      "anchor": "On December 16, 2024, CrowdStrike, Inc. filed a motion",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "categories": [
+          "legal_claim"
+        ],
+        "dates": [
+          "2024-12-16"
+        ],
+        "entity_ids": [
+          "org_crowdstrike_inc"
+        ]
+      },
+      "interpretation": "Motion to dismiss, not an adjudicated outcome.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA13",
+      "document_id": "crwd_2025_ars",
+      "anchor": "no accrual is established",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "Conditional accounting policy; not a blanket finding of no liability.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA14",
+      "document_id": "crwd_2025_ars",
+      "anchor": "it is not possible to estimate the amount of any loss",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "Loss estimate unavailable for the described proceedings.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA15",
+      "document_id": "crwd_2025_ars",
+      "anchor": "Certain costs may be recoverable",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "qualifiers": [
+          "forward_looking"
+        ]
+      },
+      "interpretation": "Insurance recovery conditional, not guaranteed.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA19",
+      "document_id": "crwd_2025_ars",
+      "anchor": "there is no impact on the Company’s consolidated statement of operations",
+      "location": "Physical PDF page 114",
+      "expect": {
+        "qualifiers": [
+          "negated"
+        ]
+      },
+      "interpretation": "Specific settlement offers offset by insurance, not entire incident impact.",
+      "kind": "positive",
+      "review_status": "pending_human_review",
+      "pages": [
+        114
+      ]
+    },
+    {
+      "id": "CA20",
+      "document_id": "crwd_2025_ars",
+      "anchor": "par value $0.0005 per share",
+      "location": "Physical PDF page 1",
+      "expect": {},
+      "interpretation": "Stock par value is not incident evidence.",
+      "kind": "negative",
+      "review_status": "pending_human_review",
+      "pages": [
+        1
+      ]
     }
   ],
-  "revision": 3,
-  "source_review_note": "Official source renderings reviewed with assistance; original byte replay and human annotation approval remain separate steps."
+  "excluded_sources": [],
+  "revision": 4,
+  "source_review_note": "Four user-supplied SEC captures were processed locally. All 36 SEC reference anchors matched uniquely in an independent normalized text layer, including three manual table checks excluded from the automated scorer. Source snapshots are not published. No human review approval or pinned engine SEC replay is claimed."
 }
