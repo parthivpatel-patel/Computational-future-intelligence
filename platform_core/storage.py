@@ -18,7 +18,7 @@ from .contracts import (
 )
 from .capabilities import Capability, Dependency, Registry, Snapshot
 
-DATABASE_VERSION = 4
+DATABASE_VERSION = 5
 APPLICATION_ID = 0x43464931
 
 
@@ -131,6 +131,20 @@ _CONTROL_HISTORY_SCHEMA = (
 )
 
 
+_GRAPH_SCHEMA = (
+    """CREATE TABLE relation_claims (
+        id TEXT PRIMARY KEY NOT NULL, subject TEXT NOT NULL,
+        predicate TEXT NOT NULL, object TEXT NOT NULL,
+        polarity TEXT NOT NULL CHECK(polarity IN ('supports','disputes')),
+        evidence_id TEXT NOT NULL REFERENCES evidence(id),
+        recorded_at TEXT NOT NULL, valid_from TEXT, valid_until TEXT,
+        CHECK(valid_from IS NULL OR valid_until IS NULL OR valid_from < valid_until)
+    )""",
+    "CREATE INDEX relation_subject_idx ON relation_claims(subject,recorded_at,id)",
+    "CREATE INDEX relation_evidence_idx ON relation_claims(evidence_id)",
+)
+
+
 def _encode_snapshot(snapshot):
     return _json(asdict(snapshot))
 
@@ -224,7 +238,7 @@ class SQLiteStore:
                 db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
                 version = 1
                 app = APPLICATION_ID
-            if app != APPLICATION_ID or version not in (1, 2, 3, DATABASE_VERSION):
+            if app != APPLICATION_ID or version not in (1, 2, 3, 4, DATABASE_VERSION):
                 raise StorageError(f"unsupported database identity/version: {app}/{version}")
             if version == 1:
                 for statement in _JOURNAL_SCHEMA:
@@ -236,6 +250,10 @@ class SQLiteStore:
                 version = 3
             if version == 3:
                 for statement in _CONTROL_HISTORY_SCHEMA:
+                    db.execute(statement)
+                version = 4
+            if version == 4:
+                for statement in _GRAPH_SCHEMA:
                     db.execute(statement)
                 db.execute(f"PRAGMA user_version = {DATABASE_VERSION}")
             self.registry_snapshot()
@@ -595,6 +613,57 @@ class SQLiteStore:
                ORDER BY provider,status""")
         return tuple(dict(row) for row in rows)
 
+    def _relation(self, row):
+        from .temporal_graph import build_relation
+        try:
+            claim = build_relation(self._get_evidence, subject=row["subject"],
+                predicate=row["predicate"], object=row["object"],
+                polarity=row["polarity"], evidence_id=row["evidence_id"],
+                recorded_at=_parse(row["recorded_at"]),
+                valid_from=None if row["valid_from"] is None else _parse(row["valid_from"]),
+                valid_until=None if row["valid_until"] is None else _parse(row["valid_until"]))
+            if claim.claim_id != row["id"] or _time(claim.recorded_at) != row["recorded_at"]:
+                raise ValueError("relation identity mismatch")
+            return claim
+        except (ValueError, TypeError, KeyError) as exc:
+            raise StorageError("invalid relation claim") from exc
+
+    def add_relation(self, *, subject, predicate, object, polarity, evidence_id,
+                     recorded_at, valid_from=None, valid_until=None):
+        from .temporal_graph import build_relation
+        with self.transaction():
+            claim = build_relation(self._get_evidence, subject=subject,
+                predicate=predicate, object=object, polarity=polarity,
+                evidence_id=evidence_id, recorded_at=recorded_at,
+                valid_from=valid_from, valid_until=valid_until)
+            row = self._connection.execute(
+                "SELECT * FROM relation_claims WHERE id=?", (claim.claim_id,)).fetchone()
+            if row is not None:
+                if self._relation(row) != claim:
+                    raise ValueError("immutable relation conflict")
+                return claim
+            self._connection.execute(
+                "INSERT INTO relation_claims VALUES (?,?,?,?,?,?,?,?,?)",
+                (claim.claim_id,claim.subject,claim.predicate,claim.object,
+                 claim.polarity,claim.evidence_id,_time(claim.recorded_at),
+                 None if claim.valid_from is None else _time(claim.valid_from),
+                 None if claim.valid_until is None else _time(claim.valid_until)))
+            return claim
+
+    def relations_from(self, subject, *, cutoff, effective_at=None, limit=100):
+        from .temporal_graph import validate_node
+        validate_node(subject)
+        if type(limit) is not int or not 1 <= limit <= 1001:
+            raise ValueError("invalid relation limit")
+        sql = "SELECT * FROM relation_claims WHERE subject=? AND recorded_at<=?"
+        args = [subject,_time(cutoff)]
+        if effective_at is not None:
+            t = _time(effective_at)
+            sql += " AND (valid_from IS NULL OR valid_from<=?) AND (valid_until IS NULL OR valid_until>?)"
+            args.extend((t,t))
+        sql += " ORDER BY id LIMIT ?"
+        return tuple(self._relation(row) for row in self._connection.execute(sql,(*args,limit)))
+
     def check_integrity(self):
         """Run SQLite structural checks and replay stored record validators."""
         with self.transaction():
@@ -629,6 +698,8 @@ class SQLiteStore:
                     """SELECT 1 FROM provider_history h LEFT JOIN provider_control c
                        ON c.scope=h.scope WHERE c.scope IS NULL LIMIT 1""").fetchone():
                 raise StorageError("orphan provider history")
+            for row in db.execute("SELECT * FROM relation_claims"):
+                self._relation(row)
         return True
 
     def backup_to(self, destination):
