@@ -18,7 +18,7 @@ from .contracts import (
 )
 from .capabilities import Capability, Dependency, Registry, Snapshot
 
-DATABASE_VERSION = 3
+DATABASE_VERSION = 4
 APPLICATION_ID = 0x43464931
 
 
@@ -119,6 +119,18 @@ _PROVIDER_SCHEMA = (
 )
 
 
+_CONTROL_HISTORY_SCHEMA = (
+    """CREATE TABLE provider_history (
+        scope TEXT NOT NULL, generation INTEGER NOT NULL,
+        state TEXT NOT NULL, changed_at TEXT NOT NULL,
+        next_at TEXT NOT NULL, reason TEXT, operator_reference TEXT,
+        PRIMARY KEY(scope,generation)
+    )""",
+    """INSERT INTO provider_history(scope,generation,state,changed_at,next_at,reason)
+       SELECT scope,generation,state,changed_at,next_at,reason FROM provider_control""",
+)
+
+
 def _encode_snapshot(snapshot):
     return _json(asdict(snapshot))
 
@@ -212,7 +224,7 @@ class SQLiteStore:
                 db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
                 version = 1
                 app = APPLICATION_ID
-            if app != APPLICATION_ID or version not in (1, 2, DATABASE_VERSION):
+            if app != APPLICATION_ID or version not in (1, 2, 3, DATABASE_VERSION):
                 raise StorageError(f"unsupported database identity/version: {app}/{version}")
             if version == 1:
                 for statement in _JOURNAL_SCHEMA:
@@ -220,6 +232,10 @@ class SQLiteStore:
                 version = 2
             if version == 2:
                 for statement in _PROVIDER_SCHEMA:
+                    db.execute(statement)
+                version = 3
+            if version == 3:
+                for statement in _CONTROL_HISTORY_SCHEMA:
                     db.execute(statement)
                 db.execute(f"PRAGMA user_version = {DATABASE_VERSION}")
             self.registry_snapshot()
@@ -523,7 +539,7 @@ class SQLiteStore:
         return None if row is None else dict(row)
 
     def update_provider_control(self, scope, *, expected_generation, state,
-                                changed_at, next_at, token=None, reason=None):
+                                changed_at, next_at, token=None, reason=None, operator_reference=None):
         """CAS state transitions; called only by the trusted control service."""
         from .provider_control import validate_control
         if self._depth:
@@ -534,6 +550,10 @@ class SQLiteStore:
                       state=state, changed_at=_time(changed_at), next_at=_time(next_at),
                       token=token, reason=reason)
         validate_control(record)
+        if operator_reference is not None and (
+                not isinstance(operator_reference, str) or
+                not operator_reference.strip() or len(operator_reference) > 256):
+            raise ValueError("invalid operator reference")
         with self.transaction():
             old = self.provider_control(scope)
             if (0 if old is None else old["generation"]) != expected_generation:
@@ -549,7 +569,31 @@ class SQLiteStore:
                    next_at=excluded.next_at,reason=excluded.reason""",
                 tuple(record[k] for k in ("scope","generation","state","changed_at",
                                          "token","next_at","reason")))
+            self._connection.execute(
+                """INSERT INTO provider_history
+                   (scope,generation,state,changed_at,next_at,reason,operator_reference)
+                   VALUES (?,?,?,?,?,?,?)""",
+                (scope, record["generation"], state, record["changed_at"],
+                 record["next_at"], reason, operator_reference))
             return True
+
+    def provider_history(self, scope, *, after_generation=0, limit=100):
+        from .provider_control import validate_scope
+        validate_scope(scope)
+        if (type(after_generation) is not int or after_generation < 0
+                or type(limit) is not int or not 1 <= limit <= 1000):
+            raise ValueError("invalid history page")
+        return tuple(dict(row) for row in self._connection.execute(
+            """SELECT * FROM provider_history WHERE scope=? AND generation>?
+               ORDER BY generation LIMIT ?""", (scope, after_generation, limit)))
+
+    def acquisition_metrics(self):
+        """Current durable acquisition totals, with no payloads or contact details."""
+        rows = self._connection.execute(
+            """SELECT provider,status,COUNT(*) AS count
+               FROM acquisition_journal GROUP BY provider,status
+               ORDER BY provider,status""")
+        return tuple(dict(row) for row in rows)
 
     def check_integrity(self):
         """Run SQLite structural checks and replay stored record validators."""
@@ -574,6 +618,17 @@ class SQLiteStore:
             from .provider_control import validate_control
             for row in db.execute("SELECT * FROM provider_control"):
                 validate_control(dict(row))
+                latest = db.execute(
+                    """SELECT generation,state,changed_at,next_at,reason
+                       FROM provider_history WHERE scope=? ORDER BY generation DESC LIMIT 1""",
+                    (row["scope"],)).fetchone()
+                fields = ("generation","state","changed_at","next_at","reason")
+                if latest is None or any(latest[k] != row[k] for k in fields):
+                    raise StorageError("provider history head mismatch")
+            if db.execute(
+                    """SELECT 1 FROM provider_history h LEFT JOIN provider_control c
+                       ON c.scope=h.scope WHERE c.scope IS NULL LIMIT 1""").fetchone():
+                raise StorageError("orphan provider history")
         return True
 
     def backup_to(self, destination):

@@ -150,5 +150,6 @@ class ProviderControl:
         if not self.store.update_provider_control(
                 scope, expected_generation=expected_generation, state="ready",
                 changed_at=now, next_at=max(now + timedelta(seconds=1),
-                                            _parse(row["next_at"]))):
+                                            _parse(row["next_at"])),
+                operator_reference=operator_reference):
             raise ControlConflict("provider control changed")

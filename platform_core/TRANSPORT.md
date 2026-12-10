@@ -65,3 +65,16 @@ There is no process sandbox or authenticated remote execution. Deploy from
 an installed or trusted working directory and environment. Tests include an
 actual sleeping child timeout and an actual invalid-config worker invocation;
 no real provider access or network latency claim is made.
+
+## Durable operational visibility
+
+Schema v4 records provider control transitions atomically alongside current
+state. Migrating v3 seeds the history with the existing latest state only;
+unknown earlier transitions are not fabricated. Operator recovery records a
+reference (use a nonsecret incident ID), not authenticated identity. History
+pages omit active permit tokens. SQLiteStore.acquisition_metrics() returns
+current counts grouped by provider and status from the durable journal. It
+is a local snapshot, not a metrics exporter or a per-attempt latency record.
+Use provider_history(scope) for restart-safe transition inspection. External
+monitoring, authenticated administrative actions, retention and load tests
+remain pending.

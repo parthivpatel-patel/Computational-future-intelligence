@@ -134,6 +134,7 @@ os._exit(71)
         with SQLiteStore(self.path):
             pass
         with sqlite3.connect(self.path) as conn:
+            conn.execute("DROP TABLE provider_history")
             conn.execute("DROP TABLE provider_control")
             conn.execute("PRAGMA user_version=2")
         with SQLiteStore(self.path) as db:
