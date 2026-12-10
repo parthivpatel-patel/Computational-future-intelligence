@@ -134,6 +134,11 @@ class HTTPSGet:
         self.monotonic = monotonic
 
     def get(self, endpoint, *, max_bytes):
+        return self._get(endpoint, endpoint.path, {}, max_bytes=max_bytes)
+
+    def _get(self, endpoint, target, authentication, *, max_bytes):
+        # Private boundary: only trusted, provider-specific code may supply
+        # query targets and authentication. Public get remains query-free.
         if type(endpoint) is not Endpoint or endpoint not in self.endpoints:
             raise TransportDenied("endpoint not allowlisted")
         if type(max_bytes) is not int or max_bytes < 1:
@@ -153,15 +158,16 @@ class HTTPSGet:
                     raise TransportDenied("unexpected resolved address")
             conn = self.connection_factory(endpoint.host, timeout=self.timeout,
                                            address=addresses[0])
-            conn.request("GET", endpoint.path, headers={
+            conn.request("GET", target, headers={
                 "User-Agent": self.user_agent, "Accept": "application/json",
                 "Accept-Encoding": "identity", "Connection": "close",
+                **authentication,
             })
             response = conn.getresponse()
             if self.monotonic() - started >= self.response_budget:
                 raise RetryableProviderError("response budget exceeded")
             status = response.status
-            if status in (403, 429) or (status == 503 and response.getheader("Retry-After") is not None):
+            if status in (401, 403, 429) or (status == 503 and response.getheader("Retry-After") is not None):
                 raise Throttled("provider access restriction or retry instruction")
             if status in (408, 500, 502, 503, 504):
                 raise RetryableProviderError("transient HTTP failure")

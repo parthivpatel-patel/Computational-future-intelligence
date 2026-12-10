@@ -39,14 +39,20 @@ class SupervisedHTTPSGet:
         self.response_budget = response_budget
 
     def get(self, endpoint, *, max_bytes):
+        return self._run(endpoint, max_bytes=max_bytes)
+
+    def _run(self, endpoint, *, max_bytes, plan=None):
         if type(endpoint) is not Endpoint or endpoint not in self.endpoints:
             raise TransportDenied("endpoint not allowlisted")
         if type(max_bytes) is not int or not 1 <= max_bytes <= MAX_BODY_BYTES:
             raise ValueError("invalid supervised byte limit")
-        data = json.dumps(dict(host=endpoint.host, path=endpoint.path,
-                              max_bytes=max_bytes, user_agent=self.user_agent,
-                              socket_timeout=self.socket_timeout,
-                              response_budget=self.response_budget)).encode("utf-8")
+        config = dict(host=endpoint.host, path=endpoint.path,
+                      max_bytes=max_bytes, user_agent=self.user_agent,
+                      socket_timeout=self.socket_timeout,
+                      response_budget=self.response_budget)
+        if plan is not None:
+            config["plan"] = plan
+        data = json.dumps(config).encode("utf-8")
         if len(data) > MAX_CONFIG_BYTES:
             raise ValueError("worker configuration exceeds limit")
         try:

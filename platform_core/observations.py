@@ -122,6 +122,13 @@ def normalize_fred(source, *, cutoff):
     A paginated page never masquerades as a complete series.
     """
     key, obj = _validate_source(source, cutoff, "fred.observations")
+    plan = None
+    if key.startswith("plan:"):
+        from .authenticated import Plan
+        plan = Plan.from_key(key)
+        if plan.provider != "fred.observations":
+            raise ValueError("plan provider mismatch")
+        key = plan.symbol
     if not re.fullmatch(r"[A-Za-z0-9_]{1,128}", key):
         raise ValueError("invalid FRED series ID")
     if source.reference != "https://api.stlouisfed.org/fred/series/observations":
@@ -130,6 +137,10 @@ def normalize_fred(source, *, cutoff):
         raise ValueError("only linear output_type=1 supported")
     count, offset, limit = (_integer(obj.get(k), minimum=1 if k == "limit" else 0)
                             for k in ("count", "offset", "limit"))
+    if plan is not None and (offset != plan.offset or limit != plan.limit
+            or obj.get("realtime_start") != plan.start
+            or obj.get("realtime_end") != plan.end):
+        raise ValueError("FRED response does not match requested page")
     rows = obj.get("observations")
     if (not isinstance(rows, list) or len(rows) > limit or len(rows) > 100000
             or offset > count or len(rows) != min(limit, count-offset)):
@@ -221,6 +232,13 @@ def normalize_equity(source, *, cutoff):
     No consolidated-market coverage or stable security identifier is implied.
     """
     key, obj = _validate_source(source, cutoff, "alpaca.bars")
+    plan = None
+    if key.startswith("plan:"):
+        from .authenticated import Plan
+        plan = Plan.from_key(key)
+        if plan.provider != "alpaca.bars":
+            raise ValueError("plan provider mismatch")
+        key = plan.symbol + ":1Min:iex:raw"
     parts = key.split(":")
     if (len(parts) != 4 or parts[1:] != ["1Min","iex","raw"]
             or not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,15}", parts[0])):
@@ -233,6 +251,8 @@ def normalize_equity(source, *, cutoff):
     rows = obj.get("bars")
     if not isinstance(rows, list) or len(rows) > 10000:
         raise ValueError("invalid bar collection")
+    if plan is not None and len(rows) > plan.limit:
+        raise ValueError("bar page exceeds requested limit")
     token = obj.get("next_page_token")
     if token is not None and (not isinstance(token, str) or not token or len(token)>4096):
         raise ValueError("invalid continuation token")
@@ -246,6 +266,8 @@ def normalize_equity(source, *, cutoff):
         if start.second or start.microsecond or end > source.recorded_at or (
                 previous is not None and start <= previous):
             raise ValueError("incomplete, unordered or duplicate bar")
+        if plan is not None and not _time(plan.start) <= start <= _time(plan.end):
+            raise ValueError("bar outside requested interval")
         previous = start
         o,h,l,c = (_decimal(row.get(k)) for k in ("o","h","l","c"))
         if l <= 0 or not l <= min(o,c) <= max(o,c) <= h:

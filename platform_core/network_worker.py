@@ -24,7 +24,14 @@ def main():
                              timeout=config["socket_timeout"],
                              response_budget=config["response_budget"])
         try:
-            data = transport.get(endpoint, max_bytes=size)
+            if "plan" in config:
+                from .authenticated import Plan, authenticated_get
+                plan = Plan.from_key(config["plan"])
+                if plan.endpoint != endpoint:
+                    return 70
+                data = authenticated_get(transport, plan, max_bytes=size)
+            else:
+                data = transport.get(endpoint, max_bytes=size)
         except Throttled:
             sys.stdout.buffer.write(b"T")
         except TransportDenied:
