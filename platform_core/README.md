@@ -25,6 +25,8 @@ strings; no domain or vendor dependency is embedded in the core.
 Limitations: in-memory single writer only; no rights enforcement, tenant
 authorization, persistent storage, production identity resolution, event
 verification, contract migration, real market feed or hosted AI calls.
-The next increment is a versioned module interface and capability registry
-with dependency tests, then a persistence adapter and extraction mapping.
+The [capability registry](CAPABILITIES.md) implements atomic configuration
+changes and versioned dependency checks. Runtime lifecycle execution and
+persistent configuration are not yet implemented. Next: persistence and
+extraction mapping.
 No external dependencies or network calls are required for these tests.
