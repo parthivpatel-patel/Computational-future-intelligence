@@ -244,6 +244,10 @@ class SQLiteStore:
         except (ValueError, TypeError, KeyError) as exc:
             raise StorageError("invalid persisted event") from exc
 
+    def source_version(self, version_id):
+        """Return an exact immutable source version, or None if absent."""
+        return self._get_source(version_id)
+
     def add_source(self, *, source_id, reference, raw, text, parser_version,
                    available_at, recorded_at):
         record = build_source(source_id=source_id, reference=reference, raw=raw,
