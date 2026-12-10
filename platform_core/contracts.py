@@ -39,7 +39,7 @@ def _categories(values):
         raise ValueError("categories must be a collection")
     items = tuple(values)
     if not items or any(not isinstance(x, str) or not re.fullmatch(
-            r"[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*", x) for x in items):
+            r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*", x) for x in items):
         raise ValueError("invalid category")
     return tuple(sorted(set(items)))
 
