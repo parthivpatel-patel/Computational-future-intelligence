@@ -30,5 +30,6 @@ yet implemented. The [SQLite storage adapter](STORAGE.md) provides durable
 records, transactional batches, registry history and checked backups.
 The [ingestion coordinator](INGESTION.md) supports authorized local snapshots,
 bounded acquisition, retries, deduplication and durable acquisition receipts.
-Live providers remain future work. Next: transport hardening and domain adapters.
+The [HTTPS transport and SEC adapter](TRANSPORT.md) support configured public
+submissions endpoints; live access validation and other providers remain pending.
 No external dependencies or network calls are required for these tests.
