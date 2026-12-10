@@ -32,4 +32,7 @@ The [ingestion coordinator](INGESTION.md) supports authorized local snapshots,
 bounded acquisition, retries, deduplication and durable acquisition receipts.
 The [HTTPS transport and SEC adapter](TRANSPORT.md) support configured public
 submissions endpoints; live access validation and other providers remain pending.
+The [prediction-market adapters](PREDICTION_MARKETS.md), [SEC filing projection](SEC_FILINGS.md)
+and [economic/equity projections](OBSERVATIONS.md) preserve source-linked
+market metadata. Authenticated acquisition and live validation remain pending.
 No external dependencies or network calls are required for these tests.
