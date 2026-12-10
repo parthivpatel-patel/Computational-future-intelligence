@@ -38,5 +38,6 @@ market metadata. [Authenticated acquisition plans](AUTHENTICATED.md) and [market
 are implemented; live validation remains pending. The [temporal graph](TEMPORAL_GRAPH.md)
 adds evidence-linked relationship claims and bounded event context.
 [Candidate exposure queries](EXPOSURE.md) connect explicit held entities to
-visible relationship paths, retaining disputes and provenance.
+visible relationship paths, retaining disputes and provenance. The [local
+report CLI](REPORT_CLI.md) exposes an end-to-end operator-only query.
 No external dependencies or network calls are required for these tests.
