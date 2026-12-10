@@ -35,9 +35,17 @@ storage faults propagate. Provider implementations must enforce their own
 I/O deadlines and streaming bounds. Local configuration and paths are trusted;
 no arbitrary remote URL fetching or untrusted plugin execution is supported.
 
-The SQLite source record is durable; approval references and observation
-receipts are returned but not yet persisted. Future increments should add
-durable acquisition journals and source-specific policy, transport, timeout,
+SQLite schema v2 persists each acquisition intent before provider I/O,
+including the approval reference and SHA-256 pin. Successful source writes
+and terminal receipts commit in the same transaction. Failed and rejected
+receipts are persisted too; unexpected faults leave pending records. Use
+acquisitions(status="pending") with keyset pagination to inspect them.
+Only after confirming the original worker has stopped may an operator call
+interrupt_acquisition(id, finished_at=...) and submit a new request.
+No automatic retry of interrupted I/O or remote exactly-once guarantee.
+The returned Receipt includes a local journal_id. Recording time is sampled
+after parsing; observation time remains separate.
+Future increments still need source-specific policy, transport, timeout,
 checkpoint and normalization adapters, including SEC, macro, equity and
 prediction-market feeds. No external API calls, credential access or paid
 resources were used. Tests are offline and synthetic; no provider latency,

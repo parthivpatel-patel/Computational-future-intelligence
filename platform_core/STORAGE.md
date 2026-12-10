@@ -17,7 +17,9 @@ dependency is required.
 The database has an application ID and schema version. Version zero is
 initialized only for an empty database, in one transaction. Unknown versions
 and foreign databases are rejected; no destructive migration or automatic
-downgrade occurs. There is no deployed older database version to migrate yet.
+downgrade occurs. Schema v2 adds the acquisition journal in a transaction;
+existing v1 sources, evidence and registry history are preserved. Backup
+before upgrading deployed data. Historical v1 acquisitions are not invented.
 
 Source bytes and exact parser text are stored with hashes. Evidence references
 source versions; event-evidence links use foreign keys. UTC timestamps use
@@ -34,7 +36,7 @@ Backups use SQLite's online backup API, refuse overwrite and are integrity
 checked; restore by opening the verified backup as a separate database.
 Backups contain original source bytes and must remain private as appropriate.
 
-Limitations: no migration beyond initial schema, tenant isolation, encryption
+Limitations: no migration beyond v1 to v2, tenant isolation, encryption
 or access policy, authenticated audit log, retention policy, large-scale
 performance measurements, external object storage, live feeds or production
 availability guarantees. Hash and consistency checks detect selected accidental

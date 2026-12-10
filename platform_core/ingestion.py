@@ -4,7 +4,7 @@ The caller supplies explicit local acquisition grants; this does not establish
 legal entitlement. Providers and parsers are trusted application code, not
 sandboxed plugins. One coordinator per worker; rate limits are worker-local.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import hashlib
 from itertools import islice
@@ -165,6 +165,7 @@ class Receipt:
     version_id: str | None = None
     approval_ref: str | None = None
     observed_at: datetime | None = None
+    journal_id: int | None = None
 
 
 class Ingestor:
@@ -173,7 +174,7 @@ class Ingestor:
     The store must support transaction(), source_version() and add_source().
     Expected acquisition/data errors become receipts; unexpected programming
     errors and database faults propagate rather than masquerade as failures.
-    Receipts are returned to the caller, not durably journaled in v1.
+    Intent is committed before I/O; terminal receipts are durably journaled.
     """
     def __init__(self, store, providers, parser, grants, *, limits=Limits(),
                  clock=lambda: datetime.now(timezone.utc),
@@ -212,16 +213,27 @@ class Ingestor:
         if type(request) is not Request:
             raise IngestionError("expected Request")
         grant = self.grants.get(request.identity)
+        approval = None if grant is None else grant.approval_ref
+        journal_id = self.store.begin_acquisition(request, approval_ref=approval,
+                                                  started_at=_utc(self.clock()))
+
+        def finish(receipt):
+            self.store.finish_acquisition(
+                journal_id, status=receipt.status, attempts=receipt.attempts,
+                reason=receipt.reason, version_id=receipt.version_id,
+                observed_at=receipt.observed_at, finished_at=_utc(self.clock()))
+            return replace(receipt, journal_id=journal_id)
+
         if grant is None:
-            return Receipt(request, "rejected", 0, "acquisition_not_approved")
+            return finish(Receipt(request, "rejected", 0, "acquisition_not_approved"))
         provider = self.providers.get(request.provider)
         if provider is None:
-            return Receipt(request, "rejected", 0, "provider_not_registered",
-                           approval_ref=grant.approval_ref)
+            return finish(Receipt(request, "rejected", 0, "provider_not_registered",
+                                  approval_ref=grant.approval_ref))
 
         def failure(attempts, reason, observed=None):
-            return Receipt(request, "failed", attempts, reason,
-                           approval_ref=grant.approval_ref, observed_at=observed)
+            return finish(Receipt(request, "failed", attempts, reason,
+                                  approval_ref=grant.approval_ref, observed_at=observed))
 
         for attempt in range(1, self.limits.max_attempts + 1):
             self._pace(request.provider)
@@ -255,7 +267,7 @@ class Ingestor:
                                              ensure_ascii=False, separators=(",", ":")),
                         reference=request.reference, raw=raw, text=text,
                         parser_version=self.parser.version, available_at=available,
-                        recorded_at=observed)
+                        recorded_at=_utc(self.clock()))
             candidate = build_source(**args)
         except (ValueError, UnicodeError):
             return failure(attempt, "invalid_source_or_text", observed)
@@ -269,13 +281,13 @@ class Ingestor:
                 # Same bytes/parser are a duplicate observation, not a new
                 # historical source. Never rewrite first-recorded timestamps.
                 if (existing.reference != candidate.reference
-                        or existing.recorded_at > observed
+                        or existing.recorded_at > candidate.recorded_at
                         or existing.raw != candidate.raw or existing.text != candidate.text):
                     return failure(attempt, "source_conflict", observed)
                 stored = existing
                 status = "duplicate"
-        return Receipt(request, status, attempt, version_id=stored.version_id,
-                       approval_ref=grant.approval_ref, observed_at=observed)
+            return finish(Receipt(request, status, attempt, version_id=stored.version_id,
+                                  approval_ref=grant.approval_ref, observed_at=observed))
 
     def ingest_batch(self, requests):
         batch = tuple(islice(requests, self.limits.max_batch + 1))

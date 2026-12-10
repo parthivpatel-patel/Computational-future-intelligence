@@ -29,6 +29,6 @@ changes and versioned dependency checks. Runtime lifecycle execution is not
 yet implemented. The [SQLite storage adapter](STORAGE.md) provides durable
 records, transactional batches, registry history and checked backups.
 The [ingestion coordinator](INGESTION.md) supports authorized local snapshots,
-bounded acquisition, retries and deduplication. Live providers and durable
-acquisition receipts remain future work. Next: domain adapters and temporal graph.
+bounded acquisition, retries, deduplication and durable acquisition receipts.
+Live providers remain future work. Next: transport hardening and domain adapters.
 No external dependencies or network calls are required for these tests.

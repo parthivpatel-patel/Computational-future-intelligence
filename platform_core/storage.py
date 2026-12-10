@@ -18,7 +18,7 @@ from .contracts import (
 )
 from .capabilities import Capability, Dependency, Registry, Snapshot
 
-DATABASE_VERSION = 1
+DATABASE_VERSION = 2
 APPLICATION_ID = 0x43464931
 
 
@@ -85,6 +85,24 @@ _SCHEMA = (
     "CREATE INDEX evidence_source_idx ON evidence(source_version_id)",
     "CREATE INDEX events_recorded_idx ON events(recorded_at)",
     "CREATE INDEX event_evidence_reverse_idx ON event_evidence(evidence_id)",
+)
+
+
+# Additive migration: the original v1 tables and IDs remain unchanged.
+_JOURNAL_SCHEMA = (
+    """CREATE TABLE acquisition_journal (
+        id INTEGER PRIMARY KEY,
+        provider TEXT NOT NULL, source_key TEXT NOT NULL,
+        reference TEXT NOT NULL, expected_sha256 TEXT,
+        approval_ref TEXT, started_at TEXT NOT NULL,
+        status TEXT NOT NULL CHECK(status IN
+            ('pending','stored','duplicate','failed','rejected','interrupted')),
+        attempts INTEGER, reason TEXT, version_id TEXT REFERENCES sources(id),
+        observed_at TEXT, finished_at TEXT,
+        CHECK((status = 'pending') = (finished_at IS NULL)),
+        CHECK(finished_at IS NULL OR finished_at >= started_at)
+    )""",
+    "CREATE INDEX acquisition_status_idx ON acquisition_journal(status,id)",
 )
 
 
@@ -179,9 +197,14 @@ class SQLiteStore:
                 db.execute("INSERT INTO registry_history VALUES (?, ?)",
                            (0, _encode_snapshot(Registry().snapshot())))
                 db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
-                db.execute(f"PRAGMA user_version = {DATABASE_VERSION}")
-            elif app != APPLICATION_ID or version != DATABASE_VERSION:
+                version = 1
+                app = APPLICATION_ID
+            if app != APPLICATION_ID or version not in (1, DATABASE_VERSION):
                 raise StorageError(f"unsupported database identity/version: {app}/{version}")
+            if version == 1:
+                for statement in _JOURNAL_SCHEMA:
+                    db.execute(statement)
+                db.execute(f"PRAGMA user_version = {DATABASE_VERSION}")
             self.registry_snapshot()
 
     def _source(self, row):
@@ -344,6 +367,136 @@ class SQLiteStore:
                                          (updated.generation, _encode_snapshot(updated)))
         return updated
 
+    def begin_acquisition(self, request, *, approval_ref, started_at):
+        """Persist intent before provider I/O. IDs are local journal cursors."""
+        from .ingestion import Request
+        if type(request) is not Request:
+            raise ValueError("expected Request")
+        if approval_ref is not None and (
+                not isinstance(approval_ref, str) or not approval_ref.strip()):
+            raise ValueError("invalid approval reference")
+        if self._depth:
+            raise StorageError("acquisition must start outside a write transaction")
+        with self.transaction():
+            cursor = self._connection.execute(
+                """INSERT INTO acquisition_journal
+                   (provider,source_key,reference,expected_sha256,approval_ref,
+                    started_at,status) VALUES (?,?,?,?,?,?,'pending')""",
+                (*request.identity, request.expected_sha256, approval_ref,
+                 _time(started_at)))
+            return cursor.lastrowid
+
+    def acquisition(self, journal_id):
+        if type(journal_id) is not int or journal_id < 1:
+            raise ValueError("invalid journal id")
+        row = self._connection.execute(
+            "SELECT * FROM acquisition_journal WHERE id=?", (journal_id,)).fetchone()
+        return None if row is None else dict(row)
+
+    def acquisitions(self, *, after_id=0, limit=100, status=None):
+        """Bounded deterministic keyset pagination over local journal records."""
+        if (type(after_id) is not int or after_id < 0 or type(limit) is not int
+                or not 1 <= limit <= 1000):
+            raise ValueError("invalid journal page")
+        if status is not None and status not in (
+                "pending", "stored", "duplicate", "failed", "rejected", "interrupted"):
+            raise ValueError("invalid journal status")
+        sql = "SELECT * FROM acquisition_journal WHERE id > ?"
+        args = [after_id]
+        if status is not None:
+            sql += " AND status = ?"
+            args.append(status)
+        sql += " ORDER BY id LIMIT ?"
+        return tuple(dict(row) for row in self._connection.execute(sql, (*args, limit)))
+
+    def _validate_acquisition(self, row):
+        from .ingestion import Request
+        try:
+            request = Request(row["provider"], row["source_key"], row["reference"],
+                              row["expected_sha256"])
+            start = _parse(row["started_at"])
+            if _time(start) != row["started_at"]:
+                raise ValueError("noncanonical start")
+            approval = row["approval_ref"]
+            if approval is not None and (not isinstance(approval, str) or not approval.strip()):
+                raise ValueError("invalid approval")
+            status = row["status"]
+            attempts, reason, version = row["attempts"], row["reason"], row["version_id"]
+            observed, finished = row["observed_at"], row["finished_at"]
+            if status == "pending":
+                if any(v is not None for v in (attempts, reason, version, observed, finished)):
+                    raise ValueError("pending record has terminal fields")
+                return
+            if finished is None or _time(_parse(finished)) != finished or finished < row["started_at"]:
+                raise ValueError("invalid completion time")
+            if observed is not None and (_time(_parse(observed)) != observed
+                    or not row["started_at"] <= observed <= finished):
+                raise ValueError("invalid observation time")
+            if status in ("stored", "duplicate"):
+                if (approval is None or observed is None or reason is not None
+                        or type(attempts) is not int or not 1 <= attempts <= 20):
+                    raise ValueError("invalid successful receipt")
+                source = self.source_version(version)
+                identity = json.dumps([request.provider, request.key], ensure_ascii=False,
+                                      separators=(",", ":"))
+                if (source is None or source.source_id != identity
+                        or source.reference != request.reference
+                        or _time(source.recorded_at) > finished
+                        or (request.expected_sha256 is not None
+                            and source.raw_sha256 != request.expected_sha256)):
+                    raise ValueError("receipt source mismatch")
+            elif status in ("failed", "rejected", "interrupted"):
+                if version is not None or not isinstance(reason, str) or not reason.strip():
+                    raise ValueError("invalid unsuccessful receipt")
+                if status == "failed" and (approval is None or type(attempts) is not int
+                                           or not 1 <= attempts <= 20):
+                    raise ValueError("invalid failed attempt")
+                if status == "rejected" and (type(attempts) is not int or attempts != 0
+                                             or observed is not None):
+                    raise ValueError("invalid rejection")
+                if status == "interrupted" and (attempts is not None or observed is not None):
+                    raise ValueError("interruption cannot assert an attempt count")
+            else:
+                raise ValueError("invalid status")
+        except (ValueError, TypeError, KeyError) as exc:
+            raise StorageError("invalid acquisition journal record") from exc
+
+    def finish_acquisition(self, journal_id, *, status, attempts, reason=None,
+                           version_id=None, observed_at=None, finished_at):
+        if status not in ("stored", "duplicate", "failed", "rejected"):
+            raise ValueError("invalid terminal status")
+        with self.transaction():
+            row = self.acquisition(journal_id)
+            if row is None or row["status"] != "pending":
+                raise StorageError("acquisition is not pending")
+            row.update(status=status, attempts=attempts, reason=reason,
+                       version_id=version_id, observed_at=None if observed_at is None
+                       else _time(observed_at), finished_at=_time(finished_at))
+            self._validate_acquisition(row)
+            self._connection.execute(
+                """UPDATE acquisition_journal SET status=?,attempts=?,reason=?,
+                   version_id=?,observed_at=?,finished_at=? WHERE id=?""",
+                (status, attempts, reason, version_id, row["observed_at"],
+                 row["finished_at"], journal_id))
+
+    def interrupt_acquisition(self, journal_id, *, finished_at):
+        """Operator-only recovery after confirming the original worker is dead.
+
+        No automatic timeout: a slow active worker must not be mistaken for
+        an interrupted one. Unknown remote I/O outcome is retained explicitly.
+        """
+        with self.transaction():
+            row = self.acquisition(journal_id)
+            if row is None or row["status"] != "pending":
+                raise StorageError("acquisition is not pending")
+            row.update(status="interrupted", reason="operator_confirmed_interruption",
+                       finished_at=_time(finished_at))
+            self._validate_acquisition(row)
+            self._connection.execute(
+                """UPDATE acquisition_journal SET status=?,reason=?,finished_at=?
+                   WHERE id=?""",
+                (row["status"], row["reason"], row["finished_at"], journal_id))
+
     def check_integrity(self):
         """Run SQLite structural checks and replay stored record validators."""
         with self.transaction():
@@ -362,6 +515,8 @@ class SQLiteStore:
                     raise StorageError("registry history gap")
                 self.registry_snapshot(expected)
             self.registry_snapshot()
+            for row in db.execute("SELECT * FROM acquisition_journal"):
+                self._validate_acquisition(dict(row))
         return True
 
     def backup_to(self, destination):
