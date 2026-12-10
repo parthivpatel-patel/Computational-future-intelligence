@@ -150,9 +150,19 @@ class Registry:
     never become visible. A rejected batch leaves the old snapshot intact.
     No-op transactions do not increment the generation.
     """
-    def __init__(self):
+    def __init__(self, snapshot=None):
         self._lock = RLock()
-        self._snapshot = Snapshot(0, (), ())
+        if snapshot is None:
+            snapshot = Snapshot(0, (), ())
+        if (type(snapshot) is not Snapshot or type(snapshot.generation) is not int
+                or snapshot.generation < 0 or type(snapshot.capabilities) is not tuple
+                or any(type(c) is not Capability for c in snapshot.capabilities)):
+            raise RegistryError("invalid snapshot")
+        items = {c.name: c for c in snapshot.capabilities}
+        if (tuple(items[name] for name in sorted(items)) != snapshot.capabilities
+                or _validate(items) != snapshot.activation_order):
+            raise RegistryError("noncanonical or invalid snapshot")
+        self._snapshot = snapshot
 
     def snapshot(self):
         with self._lock:

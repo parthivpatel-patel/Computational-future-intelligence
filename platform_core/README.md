@@ -22,11 +22,11 @@ against actual emitted records before integration. This module does not
 modify the extractor or its dataset. Categories are extensible namespaced
 strings; no domain or vendor dependency is embedded in the core.
 
-Limitations: in-memory single writer only; no rights enforcement, tenant
-authorization, persistent storage, production identity resolution, event
-verification, contract migration, real market feed or hosted AI calls.
+Limitations: no rights enforcement, tenant authorization, production identity
+resolution, event verification, contract migration, real market feed or hosted AI calls.
 The [capability registry](CAPABILITIES.md) implements atomic configuration
-changes and versioned dependency checks. Runtime lifecycle execution and
-persistent configuration are not yet implemented. Next: persistence and
-extraction mapping.
+changes and versioned dependency checks. Runtime lifecycle execution is not
+yet implemented. The [SQLite storage adapter](STORAGE.md) provides durable
+records, transactional batches, registry history and checked backups.
+Next: source ingestion and extraction mapping.
 No external dependencies or network calls are required for these tests.

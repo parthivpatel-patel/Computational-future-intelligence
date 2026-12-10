@@ -1,0 +1,380 @@
+"""Durable, local SQLite adapter for evidence, events and capabilities.
+
+Standard library only. One connection per thread; separate connections can
+coordinate writers via SQLite. The database is trusted local infrastructure,
+not an authentication boundary. Record timestamps are supplied by callers.
+"""
+from contextlib import contextmanager
+from dataclasses import asdict
+from datetime import datetime
+import json
+import os
+import sqlite3
+from typing import Protocol
+
+from .contracts import (
+    SourceVersion, Evidence, EventProposal, build_source, build_evidence,
+    build_event, _utc,
+)
+from .capabilities import Capability, Dependency, Registry, Snapshot
+
+DATABASE_VERSION = 1
+APPLICATION_ID = 0x43464931
+
+
+class StorageError(RuntimeError):
+    """Invalid database identity, schema or persisted record."""
+
+
+class LedgerPort(Protocol):
+    def add_source(self, *, source_id, reference, raw, text, parser_version,
+                   available_at, recorded_at) -> SourceVersion: ...
+    def add_evidence(self, *, source_version_id, start, end, quote, categories,
+                     recorded_at) -> Evidence: ...
+    def propose_event(self, *, category, evidence_ids, recorded_at,
+                      occurred_at=None) -> EventProposal: ...
+    def sources_as_of(self, cutoff) -> tuple[SourceVersion, ...]: ...
+    def evidence_as_of(self, cutoff) -> tuple[Evidence, ...]: ...
+    def events_as_of(self, cutoff) -> tuple[EventProposal, ...]: ...
+
+
+def _time(value):
+    return _utc(value).isoformat(timespec="microseconds")
+
+
+def _parse(value):
+    return _utc(datetime.fromisoformat(value))
+
+
+def _json(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":"), allow_nan=False)
+
+
+_SCHEMA = (
+    """CREATE TABLE sources (
+        id TEXT PRIMARY KEY NOT NULL, source_id TEXT NOT NULL,
+        reference TEXT NOT NULL, raw BLOB NOT NULL, text TEXT NOT NULL,
+        raw_sha256 TEXT NOT NULL, text_sha256 TEXT NOT NULL,
+        parser_version TEXT NOT NULL, available_at TEXT NOT NULL,
+        recorded_at TEXT NOT NULL CHECK(recorded_at >= available_at)
+    )""",
+    """CREATE TABLE evidence (
+        id TEXT PRIMARY KEY NOT NULL, source_version_id TEXT NOT NULL
+            REFERENCES sources(id),
+        start_offset INTEGER NOT NULL CHECK(start_offset >= 0),
+        end_offset INTEGER NOT NULL CHECK(end_offset > start_offset),
+        quote TEXT NOT NULL, categories TEXT NOT NULL,
+        recorded_at TEXT NOT NULL
+    )""",
+    """CREATE TABLE events (
+        id TEXT PRIMARY KEY NOT NULL, category TEXT NOT NULL,
+        recorded_at TEXT NOT NULL, occurred_at TEXT
+    )""",
+    """CREATE TABLE event_evidence (
+        event_id TEXT NOT NULL REFERENCES events(id),
+        evidence_id TEXT NOT NULL REFERENCES evidence(id),
+        PRIMARY KEY(event_id, evidence_id)
+    )""",
+    """CREATE TABLE registry_history (
+        generation INTEGER PRIMARY KEY CHECK(generation >= 0),
+        payload TEXT NOT NULL
+    )""",
+    "CREATE INDEX sources_recorded_idx ON sources(recorded_at)",
+    "CREATE INDEX evidence_recorded_idx ON evidence(recorded_at)",
+    "CREATE INDEX evidence_source_idx ON evidence(source_version_id)",
+    "CREATE INDEX events_recorded_idx ON events(recorded_at)",
+    "CREATE INDEX event_evidence_reverse_idx ON event_evidence(evidence_id)",
+)
+
+
+def _encode_snapshot(snapshot):
+    return _json(asdict(snapshot))
+
+
+def _decode_snapshot(payload):
+    obj = json.loads(payload)
+    capabilities = []
+    for c in obj["capabilities"]:
+        dependencies = tuple(Dependency(d["capability"], tuple(d["minimum"]),
+                                        tuple(d["maximum_exclusive"]))
+                             for d in c["dependencies"])
+        capabilities.append(Capability(c["name"], c["implementation"],
+                                       tuple(c["api_version"]),
+                                       tuple(c["implementation_version"]),
+                                       dependencies, c["enabled"]))
+    snapshot = Snapshot(obj["generation"], tuple(capabilities),
+                        tuple(obj["activation_order"]))
+    Registry(snapshot)  # reuse graph and canonical-order validation
+    if _encode_snapshot(snapshot) != payload:
+        raise StorageError("noncanonical registry record")
+    return snapshot
+
+
+class SQLiteStore:
+    """Context-managed adapter with atomic batches and durable registry history.
+
+    Public writes commit individually unless enclosed in transaction().
+    Nested operations use savepoints so a caught failed operation never
+    leaks partial writes. No external code should access _connection.
+    """
+    def __init__(self, path, *, timeout=5.0):
+        self._connection = sqlite3.connect(path, timeout=timeout,
+                                           isolation_level=None)
+        self._connection.row_factory = sqlite3.Row
+        self._depth = 0
+        self._savepoint = 0
+        try:
+            self._connection.execute("PRAGMA foreign_keys = ON")
+            self._connection.execute("PRAGMA synchronous = FULL")
+            self._initialize()
+        except BaseException:
+            self._connection.close()
+            raise
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def close(self):
+        if self._depth:
+            raise StorageError("cannot close during transaction")
+        self._connection.close()
+
+    @contextmanager
+    def transaction(self):
+        """Start a write transaction or nested savepoint; rollback on errors."""
+        db = self._connection
+        outer = self._depth == 0
+        self._savepoint += 1
+        name = f"cfi_sp_{self._savepoint}"
+        db.execute("BEGIN IMMEDIATE" if outer else f"SAVEPOINT {name}")
+        self._depth += 1
+        try:
+            yield self
+            db.execute("COMMIT" if outer else f"RELEASE SAVEPOINT {name}")
+        except BaseException:
+            if outer:
+                if db.in_transaction:
+                    db.execute("ROLLBACK")
+            else:
+                db.execute(f"ROLLBACK TO SAVEPOINT {name}")
+                db.execute(f"RELEASE SAVEPOINT {name}")
+            raise
+        finally:
+            self._depth -= 1
+
+    def _initialize(self):
+        with self.transaction():
+            db = self._connection
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            app = db.execute("PRAGMA application_id").fetchone()[0]
+            if version == 0 and app == 0:
+                if db.execute("SELECT 1 FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").fetchone():
+                    raise StorageError("refusing to initialize a foreign database")
+                for statement in _SCHEMA:
+                    db.execute(statement)
+                db.execute("INSERT INTO registry_history VALUES (?, ?)",
+                           (0, _encode_snapshot(Registry().snapshot())))
+                db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
+                db.execute(f"PRAGMA user_version = {DATABASE_VERSION}")
+            elif app != APPLICATION_ID or version != DATABASE_VERSION:
+                raise StorageError(f"unsupported database identity/version: {app}/{version}")
+            self.registry_snapshot()
+
+    def _source(self, row):
+        if row is None:
+            return None
+        try:
+            source = build_source(source_id=row["source_id"], reference=row["reference"],
+                                  raw=row["raw"], text=row["text"],
+                                  parser_version=row["parser_version"],
+                                  available_at=_parse(row["available_at"]),
+                                  recorded_at=_parse(row["recorded_at"]))
+            if (source.version_id != row["id"] or source.raw_sha256 != row["raw_sha256"]
+                    or source.text_sha256 != row["text_sha256"]
+                    or _time(source.available_at) != row["available_at"]
+                    or _time(source.recorded_at) != row["recorded_at"]):
+                raise StorageError("source integrity mismatch")
+            return source
+        except (ValueError, TypeError, KeyError) as exc:
+            raise StorageError("invalid persisted source") from exc
+
+    def _get_source(self, id):
+        row = self._connection.execute("SELECT * FROM sources WHERE id = ?", (id,)).fetchone()
+        return self._source(row)
+
+    def _evidence(self, row):
+        if row is None:
+            return None
+        try:
+            source = self._get_source(row["source_version_id"])
+            evidence = build_evidence(source, source_version_id=row["source_version_id"],
+                                      start=row["start_offset"], end=row["end_offset"],
+                                      quote=row["quote"], categories=json.loads(row["categories"]),
+                                      recorded_at=_parse(row["recorded_at"]))
+            if (evidence.evidence_id != row["id"] or _json(evidence.categories) != row["categories"]
+                    or _time(evidence.recorded_at) != row["recorded_at"]):
+                raise StorageError("evidence integrity mismatch")
+            return evidence
+        except (ValueError, TypeError, KeyError) as exc:
+            raise StorageError("invalid persisted evidence") from exc
+
+    def _get_evidence(self, id):
+        row = self._connection.execute("SELECT * FROM evidence WHERE id = ?", (id,)).fetchone()
+        return self._evidence(row)
+
+    def _event(self, row):
+        if row is None:
+            return None
+        try:
+            ids = tuple(r[0] for r in self._connection.execute(
+                "SELECT evidence_id FROM event_evidence WHERE event_id = ? ORDER BY evidence_id",
+                (row["id"],)))
+            occurred = None if row["occurred_at"] is None else _parse(row["occurred_at"])
+            event = build_event(self._get_evidence, category=row["category"],
+                                evidence_ids=ids, recorded_at=_parse(row["recorded_at"]),
+                                occurred_at=occurred)
+            if (event.event_id != row["id"] or _time(event.recorded_at) != row["recorded_at"]
+                    or (None if occurred is None else _time(occurred)) != row["occurred_at"]):
+                raise StorageError("event integrity mismatch")
+            return event
+        except (ValueError, TypeError, KeyError) as exc:
+            raise StorageError("invalid persisted event") from exc
+
+    def add_source(self, *, source_id, reference, raw, text, parser_version,
+                   available_at, recorded_at):
+        record = build_source(source_id=source_id, reference=reference, raw=raw,
+                              text=text, parser_version=parser_version,
+                              available_at=available_at, recorded_at=recorded_at)
+        with self.transaction():
+            existing = self._get_source(record.version_id)
+            if existing is not None:
+                if existing != record:
+                    raise ValueError("immutable record conflict")
+                return existing
+            self._connection.execute("INSERT INTO sources VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (record.version_id, record.source_id, record.reference, record.raw,
+                 record.text, record.raw_sha256, record.text_sha256, record.parser_version,
+                 _time(record.available_at), _time(record.recorded_at)))
+        return record
+
+    def add_evidence(self, *, source_version_id, start, end, quote, categories,
+                     recorded_at):
+        with self.transaction():
+            record = build_evidence(self._get_source(source_version_id),
+                                    source_version_id=source_version_id, start=start,
+                                    end=end, quote=quote, categories=categories,
+                                    recorded_at=recorded_at)
+            existing = self._get_evidence(record.evidence_id)
+            if existing is not None:
+                if existing != record:
+                    raise ValueError("immutable record conflict")
+                return existing
+            self._connection.execute("INSERT INTO evidence VALUES (?,?,?,?,?,?,?)",
+                (record.evidence_id, record.source_version_id, record.start, record.end,
+                 record.quote, _json(record.categories), _time(record.recorded_at)))
+        return record
+
+    def propose_event(self, *, category, evidence_ids, recorded_at, occurred_at=None):
+        with self.transaction():
+            record = build_event(self._get_evidence, category=category,
+                                 evidence_ids=evidence_ids, recorded_at=recorded_at,
+                                 occurred_at=occurred_at)
+            existing = self._event(self._connection.execute(
+                "SELECT * FROM events WHERE id = ?", (record.event_id,)).fetchone())
+            if existing is not None:
+                if existing != record:
+                    raise ValueError("immutable record conflict")
+                return existing
+            self._connection.execute("INSERT INTO events VALUES (?,?,?,?)",
+                (record.event_id, record.category, _time(record.recorded_at),
+                 None if record.occurred_at is None else _time(record.occurred_at)))
+            self._connection.executemany("INSERT INTO event_evidence VALUES (?,?)",
+                ((record.event_id, eid) for eid in record.evidence_ids))
+        return record
+
+    def sources_as_of(self, cutoff):
+        t = _time(cutoff)
+        return tuple(self._source(row) for row in self._connection.execute(
+            "SELECT * FROM sources WHERE recorded_at <= ? AND available_at <= ? ORDER BY id", (t,t)))
+
+    def evidence_as_of(self, cutoff):
+        return tuple(self._evidence(row) for row in self._connection.execute(
+            "SELECT * FROM evidence WHERE recorded_at <= ? ORDER BY id", (_time(cutoff),)))
+
+    def events_as_of(self, cutoff):
+        return tuple(self._event(row) for row in self._connection.execute(
+            "SELECT * FROM events WHERE recorded_at <= ? ORDER BY id", (_time(cutoff),)))
+
+    def registry_snapshot(self, generation=None):
+        if generation is None:
+            row = self._connection.execute(
+                "SELECT * FROM registry_history ORDER BY generation DESC LIMIT 1").fetchone()
+        else:
+            if type(generation) is not int or generation < 0:
+                raise ValueError("invalid generation")
+            row = self._connection.execute(
+                "SELECT * FROM registry_history WHERE generation = ?", (generation,)).fetchone()
+            if row is None:
+                raise KeyError(generation)
+        if row is None:
+            raise StorageError("missing registry history")
+        try:
+            snapshot = _decode_snapshot(row["payload"])
+            if snapshot.generation != row["generation"]:
+                raise StorageError("registry generation mismatch")
+            return snapshot
+        except (ValueError, TypeError, KeyError) as exc:
+            raise StorageError("invalid registry snapshot") from exc
+
+    def apply_capabilities(self, operations, *, expected_generation):
+        ops = tuple(operations)
+        with self.transaction():
+            current = self.registry_snapshot()
+            updated = Registry(current).apply(ops, expected_generation=expected_generation)
+            if updated != current:
+                self._connection.execute("INSERT INTO registry_history VALUES (?,?)",
+                                         (updated.generation, _encode_snapshot(updated)))
+        return updated
+
+    def check_integrity(self):
+        """Run SQLite structural checks and replay stored record validators."""
+        with self.transaction():
+            db = self._connection
+            if [r[0] for r in db.execute("PRAGMA integrity_check")] != ["ok"]:
+                raise StorageError("SQLite integrity check failed")
+            if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                raise StorageError("foreign key check failed")
+            for table, decoder in (("sources", self._source), ("evidence", self._evidence),
+                                   ("events", self._event)):
+                for row in db.execute(f"SELECT * FROM {table}"):
+                    decoder(row)
+            for expected, row in enumerate(db.execute(
+                    "SELECT generation FROM registry_history ORDER BY generation")):
+                if row[0] != expected:
+                    raise StorageError("registry history gap")
+                self.registry_snapshot(expected)
+            self.registry_snapshot()
+        return True
+
+    def backup_to(self, destination):
+        """Create a new consistent SQLite backup; never overwrite an existing file."""
+        if self._depth:
+            raise StorageError("backup requires no active transaction")
+        target = os.fspath(destination)
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.close(fd)
+        try:
+            backup = sqlite3.connect(target)
+            try:
+                self._connection.backup(backup)
+            finally:
+                backup.close()
+            with SQLiteStore(target) as restored:
+                restored.check_integrity()
+        except BaseException:
+            os.unlink(target)
+            raise

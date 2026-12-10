@@ -80,6 +80,59 @@ class EventProposal:
     state: str = "proposed"
 
 
+def build_source(*, source_id, reference, raw, text, parser_version,
+               available_at, recorded_at):
+    for value, name in ((source_id, "source_id"), (reference, "reference"),
+                        (parser_version, "parser_version")):
+        _required(value, name)
+    if not isinstance(raw, bytes) or not raw:
+        raise ValueError("original bytes required")
+    _required(text, "text")
+    available, recorded = _utc(available_at), _utc(recorded_at)
+    if recorded < available:
+        raise ValueError("recorded_at precedes availability")
+    raw_hash, text_hash = _hash(raw), _hash(text.encode("utf-8"))
+    version = _id("source", source_id, raw_hash, text_hash, parser_version)
+    record = SourceVersion(version, source_id, reference, raw, text,
+                           raw_hash, text_hash, parser_version, available, recorded)
+    return record
+
+def build_evidence(source, *, source_version_id, start, end, quote, categories,
+                 recorded_at):
+    if source is None or source.version_id != source_version_id:
+        raise ValueError("unknown source version")
+    if type(start) is not int or type(end) is not int or not (
+            0 <= start < end <= len(source.text)):
+        raise ValueError("invalid text span")
+    _required(quote, "quote")
+    if source.text[start:end] != quote:
+        raise ValueError("quote does not match source span")
+    recorded = _utc(recorded_at)
+    if recorded < source.recorded_at:
+        raise ValueError("evidence predates source registration")
+    tags = _categories(categories)
+    eid = _id("evidence", source_version_id, start, end)
+    record = Evidence(eid, source_version_id, start, end, quote, tags, recorded)
+    return record
+
+def build_event(get_evidence, *, category, evidence_ids, recorded_at, occurred_at=None):
+    category, = _categories((category,))
+    if isinstance(evidence_ids, str):
+        raise ValueError("evidence_ids must be a collection")
+    ids = tuple(sorted(set(evidence_ids)))
+    if not ids:
+        raise ValueError("event requires evidence")
+    recorded = _utc(recorded_at)
+    for eid in ids:
+        evidence = get_evidence(eid)
+        if evidence is None or evidence.recorded_at > recorded:
+            raise ValueError("evidence unavailable at event recording time")
+    occurred = None if occurred_at is None else _utc(occurred_at)
+    eid = _id("event", category, ids, None if occurred is None else occurred.isoformat())
+    record = EventProposal(eid, category, ids, recorded, occurred)
+    return record
+
+
 class Ledger:
     """In-memory, single-writer reference store; not a production database.
 
@@ -101,56 +154,24 @@ class Ledger:
 
     def add_source(self, *, source_id, reference, raw, text, parser_version,
                    available_at, recorded_at):
-        for value, name in ((source_id, "source_id"), (reference, "reference"),
-                            (parser_version, "parser_version")):
-            _required(value, name)
-        if not isinstance(raw, bytes) or not raw:
-            raise ValueError("original bytes required")
-        _required(text, "text")
-        available, recorded = _utc(available_at), _utc(recorded_at)
-        if recorded < available:
-            raise ValueError("recorded_at precedes availability")
-        raw_hash, text_hash = _hash(raw), _hash(text.encode("utf-8"))
-        version = _id("source", source_id, raw_hash, text_hash, parser_version)
-        record = SourceVersion(version, source_id, reference, raw, text,
-                               raw_hash, text_hash, parser_version, available, recorded)
-        return self._put(self._sources, version, record)
+        record = build_source(source_id=source_id, reference=reference, raw=raw,
+                              text=text, parser_version=parser_version,
+                              available_at=available_at, recorded_at=recorded_at)
+        return self._put(self._sources, record.version_id, record)
 
     def add_evidence(self, *, source_version_id, start, end, quote, categories,
                      recorded_at):
-        source = self._sources.get(source_version_id)
-        if source is None:
-            raise ValueError("unknown source version")
-        if type(start) is not int or type(end) is not int or not (
-                0 <= start < end <= len(source.text)):
-            raise ValueError("invalid text span")
-        _required(quote, "quote")
-        if source.text[start:end] != quote:
-            raise ValueError("quote does not match source span")
-        recorded = _utc(recorded_at)
-        if recorded < source.recorded_at:
-            raise ValueError("evidence predates source registration")
-        tags = _categories(categories)
-        eid = _id("evidence", source_version_id, start, end)
-        record = Evidence(eid, source_version_id, start, end, quote, tags, recorded)
-        return self._put(self._evidence, eid, record)
+        record = build_evidence(self._sources.get(source_version_id),
+                                source_version_id=source_version_id, start=start,
+                                end=end, quote=quote, categories=categories,
+                                recorded_at=recorded_at)
+        return self._put(self._evidence, record.evidence_id, record)
 
     def propose_event(self, *, category, evidence_ids, recorded_at, occurred_at=None):
-        category, = _categories((category,))
-        if isinstance(evidence_ids, str):
-            raise ValueError("evidence_ids must be a collection")
-        ids = tuple(sorted(set(evidence_ids)))
-        if not ids:
-            raise ValueError("event requires evidence")
-        recorded = _utc(recorded_at)
-        for eid in ids:
-            evidence = self._evidence.get(eid)
-            if evidence is None or evidence.recorded_at > recorded:
-                raise ValueError("evidence unavailable at event recording time")
-        occurred = None if occurred_at is None else _utc(occurred_at)
-        eid = _id("event", category, ids, None if occurred is None else occurred.isoformat())
-        record = EventProposal(eid, category, ids, recorded, occurred)
-        return self._put(self._events, eid, record)
+        record = build_event(self._evidence.get, category=category,
+                             evidence_ids=evidence_ids, recorded_at=recorded_at,
+                             occurred_at=occurred_at)
+        return self._put(self._events, record.event_id, record)
 
     def sources_as_of(self, cutoff):
         cutoff = _utc(cutoff)
