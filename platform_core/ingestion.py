@@ -263,11 +263,14 @@ class Ingestor:
             text = self.parser.parse(raw)
             if not isinstance(text, str) or len(text) > self.limits.max_text_chars:
                 return failure(attempt, "text_size_or_type", observed)
+            recorded = _utc(self.clock())
+            if recorded < observed:
+                return failure(attempt, "clock_regression", observed)
             args = dict(source_id=json.dumps([request.provider, request.key],
                                              ensure_ascii=False, separators=(",", ":")),
                         reference=request.reference, raw=raw, text=text,
                         parser_version=self.parser.version, available_at=available,
-                        recorded_at=_utc(self.clock()))
+                        recorded_at=recorded)
             candidate = build_source(**args)
         except (ValueError, UnicodeError):
             return failure(attempt, "invalid_source_or_text", observed)

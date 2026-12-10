@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -80,6 +82,35 @@ class JournalTests(unittest.TestCase):
             self.assertEqual(len(db.acquisitions(status="pending")), 1)
             self.assertTrue(db.check_integrity())
 
+    def test_abrupt_process_exit_recovers_pending_and_rolls_back(self):
+        # Exit without Python cleanup after inserting a source in the same
+        # transaction as its intended terminal receipt.
+        script = """
+import os, sys
+from datetime import datetime, timezone
+from platform_core.storage import SQLiteStore
+from platform_core.ingestion import Request
+t = datetime(2026, 1, 1, tzinfo=timezone.utc)
+db = SQLiteStore(sys.argv[1])
+r = Request('fixture.sec', '1', 'synthetic://1')
+db.begin_acquisition(r, approval_ref='test-grant', started_at=t)
+with db.transaction():
+    db.add_source(source_id='crash-fixture', reference='synthetic://1',
+                  raw=b'fixture', text='fixture', parser_version='utf8-v1',
+                  available_at=t, recorded_at=t)
+    os._exit(73)
+"""
+        result = subprocess.run([sys.executable, "-c", script, str(self.path)],
+                                capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 73, result.stderr.decode(errors="replace"))
+        with SQLiteStore(self.path) as db:
+            self.assertEqual(db.sources_as_of(T), ())
+            pending, = db.acquisitions(status="pending")
+            db.interrupt_acquisition(pending["id"], finished_at=T)
+            retried = self.engine(db).ingest(R)
+            self.assertEqual(retried.status, "stored")
+            self.assertTrue(db.check_integrity())
+
     def test_pending_visible_before_io(self):
         class Observer(Provider):
             def fetch(self, request, *, max_bytes):
@@ -155,6 +186,29 @@ class JournalTests(unittest.TestCase):
             self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0],
                              DATABASE_VERSION)
 
+    def test_migration_preserves_existing_records(self):
+        from platform_core.contracts import build_source
+        record = build_source(source_id="legacy", reference="synthetic://legacy",
+                              raw=b"legacy", text="legacy", parser_version="utf8-v1",
+                              available_at=T, recorded_at=T)
+        timestamp = T.isoformat(timespec="microseconds")
+        with sqlite3.connect(self.path) as conn:
+            for sql in _SCHEMA:
+                conn.execute(sql)
+            conn.execute("INSERT INTO registry_history VALUES (?,?)",
+                         (0, _encode_snapshot(Registry().snapshot())))
+            conn.execute("INSERT INTO sources VALUES (?,?,?,?,?,?,?,?,?,?)",
+                         (record.version_id, record.source_id, record.reference,
+                          record.raw, record.text, record.raw_sha256, record.text_sha256,
+                          record.parser_version, timestamp, timestamp))
+            conn.execute(f"PRAGMA application_id={APPLICATION_ID}")
+            conn.execute("PRAGMA user_version=1")
+        with SQLiteStore(self.path) as db:
+            self.assertEqual(db.source_version(record.version_id), record)
+            self.assertEqual(db.sources_as_of(T), (record,))
+            self.assertEqual(db.acquisitions(), ())
+            self.assertTrue(db.check_integrity())
+
     def test_migration_failure_is_atomic(self):
         with sqlite3.connect(self.path) as conn:
             for sql in _SCHEMA:
@@ -179,6 +233,18 @@ class JournalTests(unittest.TestCase):
         with SQLiteStore(self.path) as db:
             with self.assertRaises(StorageError):
                 db.check_integrity()
+
+    def test_parser_clock_regression_cannot_create_backdated_source(self):
+        # Clock regresses while parsing, then recovers by journal completion.
+        ticks = iter([T, T + timedelta(seconds=2), T + timedelta(seconds=1),
+                      T + timedelta(seconds=3)])
+        with SQLiteStore(self.path) as db:
+            engine = Ingestor(db, [Provider(Payload(b"fixture", T))],
+                              UTF8Parser(), [G], clock=lambda: next(ticks))
+            receipt = engine.ingest(R)
+            self.assertEqual(receipt.reason, "clock_regression")
+            self.assertEqual(db.sources_as_of(T + timedelta(seconds=3)), ())
+            self.assertEqual(db.acquisition(receipt.journal_id)["status"], "failed")
 
     def test_recorded_time_after_parser(self):
         current = [T]

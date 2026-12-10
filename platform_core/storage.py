@@ -442,6 +442,7 @@ class SQLiteStore:
                 if (source is None or source.source_id != identity
                         or source.reference != request.reference
                         or _time(source.recorded_at) > finished
+                        or (status == "stored" and _time(source.recorded_at) < observed)
                         or (request.expected_sha256 is not None
                             and source.raw_sha256 != request.expected_sha256)):
                     raise ValueError("receipt source mismatch")
