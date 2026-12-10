@@ -7,7 +7,8 @@ import json
 import re
 
 from .ingestion import Payload, ProviderError, Request
-from .transport import Endpoint, HTTPSGet, Throttled
+from .transport import Endpoint, Throttled
+from .supervised_transport import SupervisedHTTPSGet
 from .provider_control import ProviderControl
 
 
@@ -22,7 +23,7 @@ def submissions_request(cik):
 class SECSubmissions:
     name = "sec.submissions"
 
-    def __init__(self, ciks, *, user_agent, control, transport_factory=HTTPSGet):
+    def __init__(self, ciks, *, user_agent, control, transport_factory=SupervisedHTTPSGet):
         # Syntax check only; operator must supply real identifying information.
         if (not isinstance(user_agent, str) or not re.fullmatch(
                 r"[ -~]+ [A-Za-z0-9.!#$%&'*+/=?^_{}|~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",

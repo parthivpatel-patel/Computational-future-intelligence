@@ -47,7 +47,21 @@ by this change; user agent identity and source-use approval must be supplied.
 
 Remaining security/reliability limitations: no authenticated API adapters,
 multi-host rate coordinator, live network smoke test, authenticated recovery
-audit history, or strict wall-clock DNS/header deadline. The synchronous socket timeouts
+audit history, or an absolute OS-level launch/reaping deadline. The synchronous socket timeouts
 and body budget do not replace a supervised worker deadline. The allowlist
 is trusted deployment configuration, not an arbitrary URL fetch service.
 Production egress restrictions, monitoring and workload tests are required.
+
+## Supervised network execution
+
+SEC now defaults to SupervisedHTTPSGet. The parent retains the durable
+provider permit while a fresh Python subprocess performs DNS, TLS and HTTP.
+The standard-library subprocess timeout kills and reaps the worker before
+returning a retryable deadline failure. Unexpected worker faults leave the
+permit active for operator recovery. Configuration travels via stdin, not
+command arguments; output is a bounded status/body protocol from trusted
+worker code. Process launch and kernel reaping are not strictly time bounded.
+There is no process sandbox or authenticated remote execution. Deploy from
+an installed or trusted working directory and environment. Tests include an
+actual sleeping child timeout and an actual invalid-config worker invocation;
+no real provider access or network latency claim is made.
