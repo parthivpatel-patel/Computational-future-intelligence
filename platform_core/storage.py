@@ -613,6 +613,30 @@ class SQLiteStore:
                ORDER BY provider,status""")
         return tuple(dict(row) for row in rows)
 
+    def evidence_record(self, evidence_id):
+        return self._get_evidence(evidence_id)
+
+    def event_proposal(self, event_id):
+        row = self._connection.execute(
+            "SELECT * FROM events WHERE id=?", (event_id,)).fetchone()
+        return self._event(row)
+
+    def _validate_relation_nodes(self, claim):
+        # Reserved namespaces identify actual ledger records, not arbitrary
+        # strings. Other namespaces remain unverified caller-supplied entities.
+        for node in (claim.subject, claim.object):
+            prefix = node.split(":",1)[0]
+            if prefix == "event":
+                record = self.event_proposal(node)
+            elif prefix == "evidence":
+                record = self.evidence_record(node)
+            elif prefix == "source":
+                record = self.source_version(node)
+            else:
+                continue
+            if record is None or record.recorded_at > claim.recorded_at:
+                raise ValueError("reserved graph node unavailable")
+
     def _relation(self, row):
         from .temporal_graph import build_relation
         try:
@@ -622,8 +646,11 @@ class SQLiteStore:
                 recorded_at=_parse(row["recorded_at"]),
                 valid_from=None if row["valid_from"] is None else _parse(row["valid_from"]),
                 valid_until=None if row["valid_until"] is None else _parse(row["valid_until"]))
-            if claim.claim_id != row["id"] or _time(claim.recorded_at) != row["recorded_at"]:
+            if (claim.claim_id != row["id"] or _time(claim.recorded_at) != row["recorded_at"]
+                    or (None if claim.valid_from is None else _time(claim.valid_from)) != row["valid_from"]
+                    or (None if claim.valid_until is None else _time(claim.valid_until)) != row["valid_until"]):
                 raise ValueError("relation identity mismatch")
+            self._validate_relation_nodes(claim)
             return claim
         except (ValueError, TypeError, KeyError) as exc:
             raise StorageError("invalid relation claim") from exc
@@ -636,6 +663,7 @@ class SQLiteStore:
                 predicate=predicate, object=object, polarity=polarity,
                 evidence_id=evidence_id, recorded_at=recorded_at,
                 valid_from=valid_from, valid_until=valid_until)
+            self._validate_relation_nodes(claim)
             row = self._connection.execute(
                 "SELECT * FROM relation_claims WHERE id=?", (claim.claim_id,)).fetchone()
             if row is not None:

@@ -34,5 +34,7 @@ The [HTTPS transport and SEC adapter](TRANSPORT.md) support configured public
 submissions endpoints; live access validation and other providers remain pending.
 The [prediction-market adapters](PREDICTION_MARKETS.md), [SEC filing projection](SEC_FILINGS.md)
 and [economic/equity projections](OBSERVATIONS.md) preserve source-linked
-market metadata. Authenticated acquisition and live validation remain pending.
+market metadata. [Authenticated acquisition plans](AUTHENTICATED.md) and [market quality](MARKET_QUALITY.md)
+are implemented; live validation remains pending. The [temporal graph](TEMPORAL_GRAPH.md)
+adds evidence-linked relationship claims and bounded event context.
 No external dependencies or network calls are required for these tests.

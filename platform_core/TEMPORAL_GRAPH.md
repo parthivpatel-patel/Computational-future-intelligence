@@ -19,3 +19,10 @@ quantified exposure propagation, or evidence extractor integration yet.
 Tests use synthetic records and exercise persistence, temporal cutoff,
 cycles, budgets and rollback. Production graph workload and authorization
 validation remain pending.
+
+Reserved event:, evidence: and source: node references must identify real
+ledger records visible at claim recording time. Other entity namespaces
+are still caller assertions. event_context returns a visible event proposal,
+bounded outgoing graph traversal and exact evidence lineage (source hash,
+reference, offsets and quote), with separate lineage truncation. This is
+an investigatory context, not an attributed causal or exposure conclusion.

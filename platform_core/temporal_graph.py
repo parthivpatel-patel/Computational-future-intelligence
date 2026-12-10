@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 import re
 
-from .contracts import _id, _utc
+from .contracts import EventProposal, _id, _utc
 
 
 def validate_node(value):
@@ -102,3 +102,58 @@ def traverse(store, root, *, cutoff, effective_at=None, max_depth=2, max_edges=1
             if truncated:
                 break
     return Traversal(root,tuple(claims),tuple(sorted(visited)),truncated)
+
+
+@dataclass(frozen=True)
+class EvidenceLineage:
+    evidence_id: str
+    source_version_id: str
+    source_reference: str
+    raw_sha256: str
+    start: int
+    end: int
+    quote: str
+    recorded_at: datetime
+
+
+@dataclass(frozen=True)
+class EventContext:
+    event: EventProposal
+    graph: Traversal
+    lineage: tuple[EvidenceLineage, ...]
+    lineage_truncated: bool
+
+
+def event_context(store, event_id, *, cutoff, effective_at=None,
+                  max_depth=2, max_edges=100, max_evidence=200):
+    """Retrieve a visible event proposal and bounded candidate graph context.
+
+    Evidence supporting the event and each returned claim is linked to its
+    exact stored source version. No score or causal conclusion is inferred.
+    """
+    cutoff = _utc(cutoff)
+    if not isinstance(event_id, str) or not re.fullmatch(r"event:[0-9a-f]{64}", event_id):
+        raise ValueError("invalid event identifier")
+    if type(max_evidence) is not int or not 1 <= max_evidence <= 1000:
+        raise ValueError("invalid evidence budget")
+    with store.transaction():
+        event = store.event_proposal(event_id)
+        if event is None or event.recorded_at > cutoff:
+            raise ValueError("event unavailable at cutoff")
+        graph = traverse(store, event_id, cutoff=cutoff, effective_at=effective_at,
+                         max_depth=max_depth, max_edges=max_edges)
+        # Event evidence comes first, followed by deterministic graph claim order.
+        ids = tuple(dict.fromkeys((*event.evidence_ids,
+                                  *(claim.evidence_id for claim in graph.claims))))
+        records = []
+        for eid in ids[:max_evidence]:
+            evidence = store.evidence_record(eid)
+            if evidence is None or evidence.recorded_at > cutoff:
+                raise ValueError("unavailable context evidence")
+            source = store.source_version(evidence.source_version_id)
+            if source is None or source.recorded_at > cutoff:
+                raise ValueError("unavailable context source")
+            records.append(EvidenceLineage(eid, source.version_id, source.reference,
+                source.raw_sha256, evidence.start, evidence.end, evidence.quote,
+                evidence.recorded_at))
+        return EventContext(event, graph, tuple(records), len(ids) > max_evidence)

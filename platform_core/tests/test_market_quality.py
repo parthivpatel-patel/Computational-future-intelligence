@@ -50,6 +50,13 @@ class QualityTests(unittest.TestCase):
         self.assertEqual([(r.key,r.value,r.fresh) for r in result],
                          [("equity",3,True),("macro",1,False)])
 
+    def test_older_conflict_is_order_independent(self):
+        observations=[("a",T,"latest",3),("a",T-timedelta(seconds=1),"old1",1),
+                      ("a",T-timedelta(seconds=1),"old2",2)]
+        for rows in (observations,list(reversed(observations))):
+            with self.assertRaises(ValueError):
+                align_latest(rows,cutoff=T,maximum_age=timedelta(seconds=1))
+
     def test_conflict(self):
         with self.assertRaises(ValueError):
             align_latest([("a",T,"s1",1),("a",T,"s2",2)],cutoff=T,

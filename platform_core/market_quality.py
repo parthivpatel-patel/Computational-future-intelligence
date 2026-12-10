@@ -93,6 +93,7 @@ def align_latest(observations, *, cutoff, maximum_age):
     if not isinstance(maximum_age,timedelta) or maximum_age < timedelta(0):
         raise ValueError("invalid freshness threshold")
     chosen = {}
+    seen = {}
     for key, recorded, source_id, value in observations:
         if (not isinstance(key,str) or not key.strip() or
                 not isinstance(source_id,str) or not source_id.strip()):
@@ -100,9 +101,11 @@ def align_latest(observations, *, cutoff, maximum_age):
         recorded = _utc(recorded)
         if recorded > cutoff:
             continue
-        old = chosen.get(key)
-        if old is not None and recorded == old.recorded_at and value != old.value:
+        identity = (key, recorded)
+        if identity in seen and value != seen[identity]:
             raise ValueError("conflicting simultaneous observations")
+        seen[identity] = value
+        old = chosen.get(key)
         if old is None or recorded > old.recorded_at or (
                 recorded == old.recorded_at and source_id < old.source_version_id):
             age = cutoff-recorded
