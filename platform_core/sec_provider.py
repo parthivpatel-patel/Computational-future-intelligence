@@ -5,10 +5,10 @@ ingestion grants. This adapter is read-only and never submits EDGAR filings.
 """
 import json
 import re
-import time
 
 from .ingestion import Payload, ProviderError, Request
 from .transport import Endpoint, HTTPSGet, Throttled
+from .provider_control import ProviderControl
 
 
 def submissions_request(cik):
@@ -22,8 +22,7 @@ def submissions_request(cik):
 class SECSubmissions:
     name = "sec.submissions"
 
-    def __init__(self, ciks, *, user_agent, transport_factory=HTTPSGet,
-                 monotonic=time.monotonic, sleep=time.sleep):
+    def __init__(self, ciks, *, user_agent, control, transport_factory=HTTPSGet):
         # Syntax check only; operator must supply real identifying information.
         if (not isinstance(user_agent, str) or not re.fullmatch(
                 r"[ -~]+ [A-Za-z0-9.!#$%&'*+/=?^_{}|~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
@@ -35,28 +34,26 @@ class SECSubmissions:
         self.endpoints = {key: Endpoint("data.sec.gov", f"/submissions/CIK{key}.json")
                           for key in self.requests}
         self.transport = transport_factory(tuple(self.endpoints.values()), user_agent=user_agent)
-        self.monotonic = monotonic
-        self.sleep = sleep
-        self._previous = None
-        self._halted = False
+        if not isinstance(control, ProviderControl):
+            raise ValueError("shared durable provider control required")
+        self.control = control
 
     def fetch(self, request, *, max_bytes):
         expected = self.requests.get(request.key)
         if expected is None or request.identity != expected.identity:
             raise ProviderError("unconfigured SEC submission request")
-        if self._halted:
-            raise Throttled("SEC adapter suspended; operator review required")
-        # Conservative single-worker cap, including retries.
-        if self._previous is not None:
-            wait = 1.0 - (self.monotonic() - self._previous)
-            if wait > 0:
-                self.sleep(wait)
-        self._previous = self.monotonic()
+        permit = self.control.acquire("sec")
         try:
             raw = self.transport.get(self.endpoints[request.key], max_bytes=max_bytes)
         except Throttled:
-            self._halted = True
+            self.control.finish(permit, suspend=True)
             raise
+        except ProviderError:
+            self.control.finish(permit)
+            raise
+        else:
+            self.control.finish(permit)
+        # Unexpected faults deliberately leave an active durable permit.
         try:
             obj = json.loads(raw.decode("utf-8", errors="strict"))
             if (not isinstance(obj, dict) or type(obj.get("cik")) not in (str, int)

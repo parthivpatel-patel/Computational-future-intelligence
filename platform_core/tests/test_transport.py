@@ -2,6 +2,9 @@ from io import BytesIO
 import socket
 import ssl
 import unittest
+from datetime import datetime, timedelta, timezone
+from platform_core.storage import SQLiteStore
+from platform_core.provider_control import ProviderControl
 from unittest.mock import patch
 
 from platform_core.ingestion import ProviderError, RetryableProviderError
@@ -178,9 +181,21 @@ class FakeTransport:
 
 
 class SECTests(unittest.TestCase):
-    def provider(self, transport, **kwargs):
+    def setUp(self):
+        self.db = SQLiteStore(":memory:")
+        self.addCleanup(self.db.close)
+        self.ticks = 0.0
+        self.waits = []
+        def sleep(delay):
+            self.waits.append(delay)
+            self.ticks += delay
+        self.control = ProviderControl(self.db, clock=lambda:
+            datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=self.ticks),
+            monotonic=lambda: self.ticks, sleep=sleep)
+
+    def provider(self, transport):
         return SECSubmissions([320193], user_agent="Test Org contact@example.invalid",
-            transport_factory=lambda *a, **k: transport, **kwargs)
+            control=self.control, transport_factory=lambda *a, **k: transport)
 
     def test_exact_official_endpoint(self):
         t = FakeTransport()
@@ -209,19 +224,15 @@ class SECTests(unittest.TestCase):
         self.assertEqual(len(t.calls), 1)
 
     def test_provider_rate_limit(self):
-        ticks = [0.0]
-        waits = []
-        def sleep(delay):
-            waits.append(delay)
-            ticks[0] += delay
-        p = self.provider(FakeTransport(), monotonic=lambda: ticks[0], sleep=sleep)
+        p = self.provider(FakeTransport())
         for _ in range(2):
             p.fetch(submissions_request(320193), max_bytes=100)
-        self.assertEqual(waits, [1.0])
+        self.assertGreaterEqual(sum(self.waits), 1.0)
+        self.assertLess(sum(self.waits), 1.2)
 
     def test_missing_contact(self):
         with self.assertRaises(ValueError):
-            SECSubmissions([320193], user_agent="anonymous")
+            SECSubmissions([320193], user_agent="anonymous", control=self.control)
 
 
 if __name__ == "__main__":

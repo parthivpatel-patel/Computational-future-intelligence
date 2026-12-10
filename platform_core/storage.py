@@ -18,7 +18,7 @@ from .contracts import (
 )
 from .capabilities import Capability, Dependency, Registry, Snapshot
 
-DATABASE_VERSION = 2
+DATABASE_VERSION = 3
 APPLICATION_ID = 0x43464931
 
 
@@ -103,6 +103,19 @@ _JOURNAL_SCHEMA = (
         CHECK(finished_at IS NULL OR finished_at >= started_at)
     )""",
     "CREATE INDEX acquisition_status_idx ON acquisition_journal(status,id)",
+)
+
+
+_PROVIDER_SCHEMA = (
+    """CREATE TABLE provider_control (
+        scope TEXT PRIMARY KEY NOT NULL,
+        generation INTEGER NOT NULL CHECK(generation >= 1),
+        state TEXT NOT NULL CHECK(state IN ('ready','active','suspended')),
+        changed_at TEXT NOT NULL, token TEXT, next_at TEXT NOT NULL,
+        reason TEXT,
+        CHECK((state = 'active') = (token IS NOT NULL)),
+        CHECK((state = 'suspended') = (reason IS NOT NULL))
+    )""",
 )
 
 
@@ -199,10 +212,14 @@ class SQLiteStore:
                 db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
                 version = 1
                 app = APPLICATION_ID
-            if app != APPLICATION_ID or version not in (1, DATABASE_VERSION):
+            if app != APPLICATION_ID or version not in (1, 2, DATABASE_VERSION):
                 raise StorageError(f"unsupported database identity/version: {app}/{version}")
             if version == 1:
                 for statement in _JOURNAL_SCHEMA:
+                    db.execute(statement)
+                version = 2
+            if version == 2:
+                for statement in _PROVIDER_SCHEMA:
                     db.execute(statement)
                 db.execute(f"PRAGMA user_version = {DATABASE_VERSION}")
             self.registry_snapshot()
@@ -498,6 +515,42 @@ class SQLiteStore:
                    WHERE id=?""",
                 (row["status"], row["reason"], row["finished_at"], journal_id))
 
+    def provider_control(self, scope):
+        from .provider_control import validate_scope
+        validate_scope(scope)
+        row = self._connection.execute(
+            "SELECT * FROM provider_control WHERE scope=?", (scope,)).fetchone()
+        return None if row is None else dict(row)
+
+    def update_provider_control(self, scope, *, expected_generation, state,
+                                changed_at, next_at, token=None, reason=None):
+        """CAS state transitions; called only by the trusted control service."""
+        from .provider_control import validate_control
+        if self._depth:
+            raise StorageError("provider control requires independent commit")
+        if type(expected_generation) is not int or expected_generation < 0:
+            raise ValueError("invalid control generation")
+        record = dict(scope=scope, generation=expected_generation + 1,
+                      state=state, changed_at=_time(changed_at), next_at=_time(next_at),
+                      token=token, reason=reason)
+        validate_control(record)
+        with self.transaction():
+            old = self.provider_control(scope)
+            if (0 if old is None else old["generation"]) != expected_generation:
+                return False
+            if old is not None and record["changed_at"] < old["changed_at"]:
+                raise StorageError("provider control clock regression")
+            self._connection.execute(
+                """INSERT INTO provider_control
+                   (scope,generation,state,changed_at,token,next_at,reason)
+                   VALUES (?,?,?,?,?,?,?) ON CONFLICT(scope) DO UPDATE SET
+                   generation=excluded.generation,state=excluded.state,
+                   changed_at=excluded.changed_at,token=excluded.token,
+                   next_at=excluded.next_at,reason=excluded.reason""",
+                tuple(record[k] for k in ("scope","generation","state","changed_at",
+                                         "token","next_at","reason")))
+            return True
+
     def check_integrity(self):
         """Run SQLite structural checks and replay stored record validators."""
         with self.transaction():
@@ -518,6 +571,9 @@ class SQLiteStore:
             self.registry_snapshot()
             for row in db.execute("SELECT * FROM acquisition_journal"):
                 self._validate_acquisition(dict(row))
+            from .provider_control import validate_control
+            for row in db.execute("SELECT * FROM provider_control"):
+                validate_control(dict(row))
         return True
 
     def backup_to(self, destination):
