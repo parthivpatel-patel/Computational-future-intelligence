@@ -37,4 +37,6 @@ and [economic/equity projections](OBSERVATIONS.md) preserve source-linked
 market metadata. [Authenticated acquisition plans](AUTHENTICATED.md) and [market quality](MARKET_QUALITY.md)
 are implemented; live validation remains pending. The [temporal graph](TEMPORAL_GRAPH.md)
 adds evidence-linked relationship claims and bounded event context.
+[Candidate exposure queries](EXPOSURE.md) connect explicit held entities to
+visible relationship paths, retaining disputes and provenance.
 No external dependencies or network calls are required for these tests.
