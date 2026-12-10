@@ -5,6 +5,8 @@ import tempfile
 import threading
 import unittest
 import sqlite3
+import subprocess
+import sys
 from platform_core.storage import SQLiteStore, DATABASE_VERSION
 from platform_core.provider_control import ProviderControl, ControlBusy, ControlConflict
 from platform_core.transport import Throttled
@@ -68,6 +70,31 @@ class ControlTests(unittest.TestCase):
                       confirmed_stopped=True, operator_reference="test")
             with self.assertRaises(ControlConflict):
                 c.finish(p)
+
+    def test_process_exit_leaves_durable_active_permit(self):
+        script = """
+import os, sys
+from datetime import datetime, timezone
+from platform_core.storage import SQLiteStore
+from platform_core.provider_control import ProviderControl
+db = SQLiteStore(sys.argv[1])
+ProviderControl(db, clock=lambda: datetime(2026,1,1,tzinfo=timezone.utc)).acquire("sec")
+os._exit(71)
+"""
+        result = subprocess.run([sys.executable, "-c", script, str(self.path)],
+                                capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 71, result.stderr.decode(errors="replace"))
+        with SQLiteStore(self.path) as db:
+            control = self.service(db)
+            state = control.state("sec")
+            self.assertEqual(state["state"], "active")
+            with self.assertRaises(ControlBusy):
+                control.acquire("sec")
+            control.recover("sec", expected_generation=state["generation"],
+                            confirmed_stopped=True, operator_reference="process-exit-test")
+            self.now += timedelta(seconds=1)
+            control.finish(control.acquire("sec"))
+            self.assertTrue(db.check_integrity())
 
     def test_clock_regression(self):
         with SQLiteStore(self.path) as db:

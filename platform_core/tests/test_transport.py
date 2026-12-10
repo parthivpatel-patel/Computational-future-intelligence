@@ -227,8 +227,11 @@ class SECTests(unittest.TestCase):
         p = self.provider(FakeTransport())
         for _ in range(2):
             p.fetch(submissions_request(320193), max_bytes=100)
-        self.assertGreaterEqual(sum(self.waits), 1.0)
-        self.assertLess(sum(self.waits), 1.2)
+        # Compare canonical persisted clock instants, not a binary float sum.
+        state = self.control.state("sec")
+        self.assertGreaterEqual(datetime.fromisoformat(state["changed_at"]),
+                                datetime(2026, 1, 1, 0, 0, 1, tzinfo=timezone.utc))
+        self.assertAlmostEqual(sum(self.waits), 1.0, places=6)
 
     def test_missing_contact(self):
         with self.assertRaises(ValueError):
