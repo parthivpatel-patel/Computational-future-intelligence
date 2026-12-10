@@ -1,0 +1,30 @@
+# Platform core — first development increment
+
+A dependency-free Python 3.10+ reference module, separate from the existing
+research prototype and the evidence extractor. It implements immutable
+source versions, exact-span candidate assertions and evidence-linked event
+proposals with an explicit as-of recording cutoff.
+
+Run from repository root:
+
+    python -m unittest discover -s platform_core/tests -v
+
+The ledger computes raw/text SHA-256 digests, uses versioned deterministic
+identifiers, rejects conflicting records and validates chronology. Source
+availability is caller-supplied, not independently certified. Event IDs
+identify proposals, not independently established real-world event identity.
+Candidate assertions do not become verified facts merely by being stored.
+
+Interface boundary: future ingestion and extraction adapters register
+original bytes and exact parser text before submitting candidate spans.
+Existing extractor IDs, categories and provenance must be mapped and tested
+against actual emitted records before integration. This module does not
+modify the extractor or its dataset. Categories are extensible namespaced
+strings; no domain or vendor dependency is embedded in the core.
+
+Limitations: in-memory single writer only; no rights enforcement, tenant
+authorization, persistent storage, production identity resolution, event
+verification, contract migration, real market feed or hosted AI calls.
+The next increment is a versioned module interface and capability registry
+with dependency tests, then a persistence adapter and extraction mapping.
+No external dependencies or network calls are required for these tests.
