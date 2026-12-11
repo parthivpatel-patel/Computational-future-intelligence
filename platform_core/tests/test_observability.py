@@ -40,6 +40,8 @@ class ObservabilityTests(unittest.TestCase):
             c.finish(c.acquire("sec"), suspend=True)
             old = c.state("sec")
         with sqlite3.connect(self.path) as conn:
+            for table in ("forecast_resolutions","forecasts","forecast_targets"):
+                conn.execute("DROP TABLE "+table)
             conn.execute("DROP TABLE relation_claims")
             conn.execute("DROP TABLE provider_history")
             conn.execute("PRAGMA user_version=3")
