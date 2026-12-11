@@ -37,7 +37,8 @@ class LocalHandler(WSGIRequestHandler):
 def credentials_from_env(environ):
     credentials=[]
     for variable,scope in (("CFI_REPORT_TOKEN","report:read"),
-                           ("CFI_SCREEN_TOKEN","screen:read")):
+                           ("CFI_SCREEN_TOKEN","screen:read"),
+                           ("CFI_RESEARCH_TOKEN","research:read")):
         if variable in environ:
             credentials.append(Credential(token_digest(environ[variable]),frozenset([scope])))
     if not credentials:
