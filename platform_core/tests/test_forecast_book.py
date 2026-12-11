@@ -99,7 +99,7 @@ class BookTests(unittest.TestCase):
         with SQLiteStore(self.path):
             pass
         with sqlite3.connect(self.path) as db:
-            for table in ("forecast_resolutions","forecasts","forecast_targets"):
+            for table in ("research_reviews","research_runs","forecast_resolutions","forecasts","forecast_targets"):
                 db.execute("DROP TABLE "+table)
             db.execute("PRAGMA user_version=5")
         with SQLiteStore(self.path) as db:

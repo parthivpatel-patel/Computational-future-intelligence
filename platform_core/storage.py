@@ -18,7 +18,7 @@ from .contracts import (
 )
 from .capabilities import Capability, Dependency, Registry, Snapshot
 
-DATABASE_VERSION = 6
+DATABASE_VERSION = 7
 APPLICATION_ID = 0x43464931
 
 
@@ -168,6 +168,24 @@ _FORECAST_SCHEMA = (
 )
 
 
+_RESEARCH_SCHEMA = (
+    """CREATE TABLE research_runs (
+        id TEXT PRIMARY KEY NOT NULL, manifest TEXT NOT NULL,
+        manifest_sha256 TEXT NOT NULL, registered_at TEXT NOT NULL,
+        result TEXT, result_sha256 TEXT, completed_at TEXT,
+        CHECK((result IS NULL) = (result_sha256 IS NULL)),
+        CHECK((result IS NULL) = (completed_at IS NULL)),
+        CHECK(completed_at IS NULL OR completed_at >= registered_at)
+    )""",
+    """CREATE TABLE research_reviews (
+        run_id TEXT PRIMARY KEY NOT NULL REFERENCES research_runs(id),
+        result_sha256 TEXT NOT NULL, disposition TEXT NOT NULL
+            CHECK(disposition IN ('reviewed','needs_revision','rejected')),
+        reviewer_reference TEXT NOT NULL, recorded_at TEXT NOT NULL
+    )""",
+)
+
+
 def _encode_snapshot(snapshot):
     return _json(asdict(snapshot))
 
@@ -261,7 +279,7 @@ class SQLiteStore:
                 db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
                 version = 1
                 app = APPLICATION_ID
-            if app != APPLICATION_ID or version not in (1, 2, 3, 4, 5, DATABASE_VERSION):
+            if app != APPLICATION_ID or version not in (1, 2, 3, 4, 5, 6, DATABASE_VERSION):
                 raise StorageError(f"unsupported database identity/version: {app}/{version}")
             if version == 1:
                 for statement in _JOURNAL_SCHEMA:
@@ -281,6 +299,10 @@ class SQLiteStore:
                 version = 5
             if version == 5:
                 for statement in _FORECAST_SCHEMA:
+                    db.execute(statement)
+                version = 6
+            if version == 6:
+                for statement in _RESEARCH_SCHEMA:
                     db.execute(statement)
                 db.execute(f"PRAGMA user_version = {DATABASE_VERSION}")
             self.registry_snapshot()
@@ -724,6 +746,10 @@ class SQLiteStore:
         from .forecast_book import ForecastBook
         return ForecastBook(self)
 
+    def research_book(self):
+        from .research_book import ResearchBook
+        return ResearchBook(self)
+
     def check_integrity(self):
         """Run SQLite structural checks and replay stored record validators."""
         with self.transaction():
@@ -761,6 +787,7 @@ class SQLiteStore:
             for row in db.execute("SELECT * FROM relation_claims"):
                 self._relation(row)
             self.forecast_book().check_integrity()
+            self.research_book().check_integrity()
         return True
 
     def backup_to(self, destination):

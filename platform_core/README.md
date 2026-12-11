@@ -70,3 +70,6 @@ trusted local dependency graph; real AI agents and persistent runs remain open.
 
 [Local event-study sensitivity workflow](EVENT_RESEARCH.md) connects the
 research executor to a real analytical handler with explicit review limits.
+
+[Durable local research runs](RESEARCH_BOOK.md) persist sensitivity manifests,
+results and review dispositions without granting publication authority.

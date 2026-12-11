@@ -134,7 +134,7 @@ os._exit(71)
         with SQLiteStore(self.path):
             pass
         with sqlite3.connect(self.path) as conn:
-            for table in ("forecast_resolutions","forecasts","forecast_targets"):
+            for table in ("research_reviews","research_runs","forecast_resolutions","forecasts","forecast_targets"):
                 conn.execute("DROP TABLE "+table)
             conn.execute("DROP TABLE relation_claims")
             conn.execute("DROP TABLE provider_history")
