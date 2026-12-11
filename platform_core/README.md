@@ -78,3 +78,7 @@ scoped evidence and candidate output; external models remain disabled.
 
 [Local hypothesis screening](HYPOTHESIS_SCREEN.md) connects scoped model
 candidates to graph evidence checks and an offline rules baseline.
+
+[Imported evidence linkage](EVENT_LINKAGE.md) connects caller-selected
+candidate spans to explicit event and relationship proposals, then existing
+portfolio exposure and local research workflows. It does not infer links.
