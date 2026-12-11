@@ -82,6 +82,52 @@ class ExtractionBridgeTests(unittest.TestCase):
         self.assertEqual(self.db.evidence_as_of(T),())
 
 
+    def test_link_event_and_cross_market_paths(self):
+        from platform_core.event_linkage import ClaimRef,RelationInput,link_imported_event
+        from platform_core.exposure import Holding,candidate_exposures
+        receipt=self.run_import()
+        financial,event=(ClaimRef(receipt.source_version_id,row[0]) for row in receipt.mappings)
+        kw=dict(receipts=(receipt,),category="operational_disruption",event_claims=(event,),
+            relations=(RelationInput(None,"affects","issuer:fixture","supports",event),
+                       RelationInput("issuer:fixture","related","contract:fixture","supports",financial)),
+            recorded_at=T)
+        linked=link_imported_event(self.db,**kw)
+        self.assertEqual(linked.event.state,"proposed")
+        self.assertEqual(link_imported_event(self.db,**kw),linked)
+        result=candidate_exposures(self.db,linked.event.event_id,
+            (Holding("equity","issuer:fixture"),Holding("prediction","contract:fixture")),
+            predicates=("affects","related"),cutoff=T,effective_at=T)
+        self.assertEqual({p.holding_id for p in result.candidates},{"equity","prediction"})
+        self.assertEqual({e.evidence_id for e in result.lineage},{row[1] for row in receipt.mappings})
+        self.assertTrue(self.db.check_integrity())
+
+    def test_linkage_rolls_back_invalid_relation(self):
+        from platform_core.event_linkage import ClaimRef,RelationInput,link_imported_event
+        receipt=self.run_import()
+        ref=ClaimRef(receipt.source_version_id,receipt.mappings[1][0])
+        with self.assertRaises(ValueError):
+            link_imported_event(self.db,receipts=(receipt,),category="fixture",event_claims=(ref,),
+                relations=(RelationInput(None,"related","issuer:fixture","supports",ref),
+                           RelationInput(None,"invalid predicate","issuer:other","supports",ref)),
+                recorded_at=T)
+        self.assertEqual(self.db.events_as_of(T),())
+        self.assertEqual(len(self.db.evidence_as_of(T)),2)
+
+    def test_forged_mapping_and_future_claim_rejected(self):
+        from platform_core.event_linkage import ClaimRef,link_imported_event
+        from platform_core.extraction_bridge import ImportedClaims
+        receipt=self.run_import(recorded_at=T+timedelta(days=1))
+        ref=ClaimRef(receipt.source_version_id,receipt.mappings[0][0])
+        kw=dict(category="fixture",event_claims=(ref,),relations=())
+        with self.assertRaises(ValueError):
+            link_imported_event(self.db,receipts=(receipt,),recorded_at=T,**kw)
+        swapped=ImportedClaims(receipt.source_version_id,
+            ((ref.claim_id,receipt.mappings[1][1]),))
+        with self.assertRaises(ValueError):
+            link_imported_event(self.db,receipts=(swapped,),recorded_at=T+timedelta(days=1),**kw)
+        self.assertEqual(self.db.events_as_of(T+timedelta(days=1)),())
+
+
 class ExtractorCompatibilityTests(unittest.TestCase):
     def test_actual_rules_output(self):
         import os
@@ -111,6 +157,26 @@ class ExtractorCompatibilityTests(unittest.TestCase):
                 for row, (external_id,evidence_id) in zip(claims,result.mappings):
                     self.assertEqual(external_id,row["claim_id"])
                     self.assertEqual(db.evidence_record(evidence_id).quote,row["quote"])
+                from platform_core.event_linkage import ClaimRef,RelationInput,link_imported_event
+                from platform_core.exposure import Holding,candidate_exposures
+                from platform_core.model_gateway import ResearchGrant
+                from platform_core.hypothesis_screen import BASELINE
+                from platform_core.research_book import ResearchBook,HypothesisManifest
+                ref=ClaimRef(result.source_version_id,result.mappings[0][0])
+                linked=link_imported_event(db,receipts=(result,),category="fixture",
+                    event_claims=(ref,),relations=(RelationInput(None,"related",
+                        "issuer:fixture","supports",ref),),recorded_at=T)
+                exposure=candidate_exposures(db,linked.event.event_id,
+                    (Holding("fixture","issuer:fixture"),),predicates=("related",),
+                    cutoff=T,effective_at=T)
+                self.assertEqual(len(exposure.candidates),1)
+                grant=ResearchGrant(BASELINE,linked.event.event_id,(result.mappings[0][1],),
+                    ("issuer:fixture",),"synthetic integration fixture")
+                book=ResearchBook(db,clock=lambda:T)
+                book.register("extractor-e2e",HypothesisManifest(grant,("related",),T,T))
+                run=book.execute("extractor-e2e")
+                self.assertTrue(book.reproduce(run.run_id))
+                self.assertFalse(__import__("json").loads(run.result_json)["publication_authorized"])
                 self.assertTrue(db.check_integrity())
 
 
