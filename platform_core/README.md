@@ -82,3 +82,7 @@ candidates to graph evidence checks and an offline rules baseline.
 [Imported evidence linkage](EVENT_LINKAGE.md) connects caller-selected
 candidate spans to explicit event and relationship proposals, then existing
 portfolio exposure and local research workflows. It does not infer links.
+
+[Evidence-linked event impact](EVENT_IMPACT.md) joins candidate portfolio
+paths with explicitly selected descriptive equity event studies; prediction
+contracts remain separate graph targets.
