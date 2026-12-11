@@ -44,3 +44,27 @@ rules implementation on fictional HTML through evidence import, event
 linkage, portfolio path retrieval, durable hypothesis research and replay.
 No changes to the independent extraction branch are needed. Real documents,
 independent interpretation validation and production readiness remain open.
+
+
+## Atomic multi-document handoff
+
+Use `import_and_link_event` when an operator has already obtained the
+extractor's outputs for several original documents. Each `DocumentImport`
+contains a manifest entry, original bytes, exact parser text, tuple of
+candidate claims and explicit availability time. A `DocumentClaimRef`
+identifies the document ID and external claim ID. Supply those references
+for event evidence and for the evidence field of each RelationInput.
+
+The operation resolves the external references to source-version-scoped
+platform IDs, imports candidates and links the explicitly interpreted event
+and edges in one transaction. Up to eight distinct document IDs, 10,000
+total claims, 64 MiB original bytes and 16 million text characters are
+accepted per handoff. Invalid inputs or linkage failure roll back every
+newly written record, preserving previously committed imports. Replaying
+the identical request at its original recording time reuses records.
+Identical content in distinct documents remains separately attributable.
+
+No extractor changes, automatic interpretation, entity inference, live
+data acquisition, provider calls or forecasting are introduced. The
+synthetic integration tests demonstrate multi-source provenance and
+candidate portfolio paths; they do not establish real-world accuracy.
