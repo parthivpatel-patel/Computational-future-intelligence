@@ -41,3 +41,6 @@ adds evidence-linked relationship claims and bounded event context.
 visible relationship paths, retaining disputes and provenance. The [local
 report CLI](REPORT_CLI.md) exposes an end-to-end operator-only query.
 No external dependencies or network calls are required for these tests.
+
+[Portfolio candidate screening](SCREENING.md) supports bounded multi-event
+queries and comparison against an explicit operator baseline.
