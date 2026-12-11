@@ -15,5 +15,9 @@ Local adapters are trusted code, not sandboxed; a malicious adapter could
 perform arbitrary I/O. Deploy with OS-level network and resource isolation
 before running untrusted models. Per-instance call and byte limits do not
 measure token usage, monetary cost or wall-clock compute. There is no hosted
-provider, actual model inference, durable model receipt, authenticated grant
+provider, actual learned model inference, authenticated grant
 or autonomous publication/deployment. Tests use deterministic local doubles.
+
+The [research book](RESEARCH_BOOK.md) persists local workflow receipts and
+review dispositions, including input/output digests rather than raw model
+payloads. Standalone gateway calls remain in-memory.
