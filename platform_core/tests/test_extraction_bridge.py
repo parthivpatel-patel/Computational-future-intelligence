@@ -128,6 +128,73 @@ class ExtractionBridgeTests(unittest.TestCase):
         self.assertEqual(self.db.events_as_of(T+timedelta(days=1)),())
 
 
+    def document_batch(self):
+        from platform_core.event_linkage import DocumentImport,DocumentClaimRef
+        first=DocumentImport(self.doc,self.raw,self.text,tuple(self.rows),T)
+        other_doc=self.doc|{"document_id":"fixture-other","url":"https://example.invalid/other"}
+        other_rows=deepcopy(self.rows)
+        for row in other_rows:
+            row["document_id"]="fixture-other"
+            row["source"]=row["source"]|{"document_id":"fixture-other","url":other_doc["url"]}
+        second=DocumentImport(other_doc,self.raw,self.text,tuple(other_rows),T)
+        first_ref=DocumentClaimRef("fixture",self.rows[1]["claim_id"])
+        second_ref=DocumentClaimRef("fixture-other",other_rows[1]["claim_id"])
+        return first,second,first_ref,second_ref
+
+    def test_atomic_multi_document_handoff(self):
+        from platform_core.event_linkage import RelationInput,import_and_link_event
+        from platform_core.exposure import Holding,candidate_exposures
+        first,second,a,b=self.document_batch()
+        kwargs=dict(documents=(first,second),category="fixture",event_claims=(a,b),
+            relations=(RelationInput(None,"related","issuer:fixture","supports",a),
+                RelationInput("issuer:fixture","related","contract:fixture","supports",b)),
+            recorded_at=T,occurred_at=T)
+        result=import_and_link_event(self.db,**kwargs)
+        self.assertEqual(len(result.receipts),2)
+        self.assertNotEqual(result.receipts[0].source_version_id,result.receipts[1].source_version_id)
+        self.assertEqual(len(result.linked.event.evidence_ids),2)
+        self.assertEqual(import_and_link_event(self.db,**kwargs),result)
+        report=candidate_exposures(self.db,result.linked.event.event_id,
+            (Holding("equity","issuer:fixture"),Holding("prediction","contract:fixture")),
+            predicates=("related",),cutoff=T,effective_at=T)
+        self.assertEqual({p.holding_id for p in report.candidates},{"equity","prediction"})
+        self.assertEqual(len({e.source_version_id for e in report.lineage}),2)
+        self.assertTrue(self.db.check_integrity())
+
+    def test_atomic_handoff_rolls_back_every_new_record(self):
+        from platform_core.event_linkage import RelationInput,import_and_link_event
+        first,second,a,b=self.document_batch()
+        with self.assertRaises(ValueError):
+            import_and_link_event(self.db,documents=(first,second),category="fixture",
+                event_claims=(a,b),relations=(RelationInput(None,"related","issuer:fixture","supports",a),
+                    RelationInput(None,"invalid predicate","issuer:other","supports",b)),recorded_at=T)
+        self.assertEqual(self.db.sources_as_of(T),())
+        self.assertEqual(self.db.evidence_as_of(T),())
+        self.assertEqual(self.db.events_as_of(T),())
+
+    def test_handoff_rejects_unknown_and_duplicate_document(self):
+        from platform_core.event_linkage import DocumentClaimRef,import_and_link_event
+        first,second,a,b=self.document_batch()
+        for docs,refs in (((first,first),(a,)),((first,second),(DocumentClaimRef("missing",a.claim_id),))):
+            with self.assertRaises(ValueError):
+                import_and_link_event(self.db,documents=docs,category="fixture",
+                    event_claims=refs,relations=(),recorded_at=T)
+            self.assertEqual(self.db.sources_as_of(T),())
+        self.assertEqual(self.db.events_as_of(T),())
+
+    def test_handoff_preserves_preexisting_import_after_failure(self):
+        from platform_core.event_linkage import DocumentClaimRef,import_and_link_event
+        first,second,a,b=self.document_batch()
+        prior=self.run_import()
+        with self.assertRaises(ValueError):
+            import_and_link_event(self.db,documents=(first,second),category="fixture",
+                event_claims=(DocumentClaimRef("missing",a.claim_id),),
+                relations=(),recorded_at=T)
+        self.assertEqual(tuple(s.version_id for s in self.db.sources_as_of(T)),(prior.source_version_id,))
+        self.assertEqual(len(self.db.evidence_as_of(T)),2)
+        self.assertEqual(self.db.events_as_of(T),())
+
+
 class ExtractorCompatibilityTests(unittest.TestCase):
     def test_actual_rules_output(self):
         import os
