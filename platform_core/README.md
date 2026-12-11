@@ -86,3 +86,7 @@ portfolio exposure and local research workflows. It does not infer links.
 [Evidence-linked event impact](EVENT_IMPACT.md) joins candidate portfolio
 paths with explicitly selected descriptive equity event studies; prediction
 contracts remain separate graph targets.
+
+[Real-document handoff example](REAL_DOCUMENT_HANDOFF.md) exercises the
+independent pinned rules engine and platform integration on official historical
+notices, with no inferred investment exposure or hosted model calls.
