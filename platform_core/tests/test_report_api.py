@@ -11,6 +11,7 @@ from platform_core.storage import SQLiteStore
 T=datetime(2026,1,1,tzinfo=timezone.utc)
 TOKEN="a"*43
 SCREEN="b"*43
+RESEARCH="d"*43
 
 
 class ApiTests(unittest.TestCase):
@@ -28,13 +29,24 @@ class ApiTests(unittest.TestCase):
             db.add_relation(subject=event.event_id,predicate="related",object="issuer:fixture",
                 polarity="supports",evidence_id=e.evidence_id,recorded_at=T)
             self.event=event.event_id
+            from platform_core.research_book import ResearchBook,HypothesisManifest
+            from platform_core.hypothesis_screen import BASELINE
+            from platform_core.model_gateway import ResearchGrant
+            grant=ResearchGrant(BASELINE,event.event_id,(e.evidence_id,),("issuer:fixture",),"fixture")
+            book=ResearchBook(db,clock=lambda:T)
+            manifest=HypothesisManifest(grant,("related",),T,T)
+            book.register("pending",manifest)
+            book.register("completed",manifest)
+            book.execute("completed")
+            book.review("completed",disposition="reviewed",reviewer_reference="fixture")
         self.opens=0
         def factory():
             self.opens+=1
             return SQLiteStore(self.path)
         self.app=ReportApplication(factory,[
             Credential(token_digest(TOKEN),frozenset(["report:read"])),
-            Credential(token_digest(SCREEN),frozenset(["screen:read"]))])
+            Credential(token_digest(SCREEN),frozenset(["screen:read"])),
+            Credential(token_digest(RESEARCH),frozenset(["research:read"]))])
         self.query=dict(event_id=self.event,holdings=[dict(holding_id="a",entity="issuer:fixture")],
             predicates=["related"],cutoff=T.isoformat(),effective_at=T.isoformat())
 
@@ -102,6 +114,37 @@ class ApiTests(unittest.TestCase):
         c=Credential(token_digest(TOKEN),frozenset(["report:read"]))
         with self.assertRaises(ValueError):
             ReportApplication(lambda:None,[c,c])
+
+
+    def test_research_pending_and_recorded_results(self):
+        (status,headers),body=self.call({"run_id":"pending"},path="/v1/research",token=RESEARCH)
+        self.assertEqual(status,"200 OK")
+        self.assertEqual(headers["Cache-Control"],"no-store")
+        self.assertEqual(body["result"]["status"],"pending")
+        self.assertIsNone(body["result"]["result"])
+        self.assertIsNone(body["result"]["review"])
+        (status,_),body=self.call({"run_id":"completed"},path="/v1/research",token=RESEARCH)
+        self.assertEqual(status,"200 OK")
+        result=body["result"]
+        self.assertEqual(result["status"],"recorded")
+        self.assertFalse(result["publication_authorized"])
+        self.assertEqual(result["review"]["result_sha256"],result["result_sha256"])
+        self.assertEqual(result["manifest"]["grant"]["event_id"],self.event)
+        self.assertTrue(result["result"]["complete"])
+
+    def test_research_read_scope_and_exact_query(self):
+        for token in (TOKEN,SCREEN):
+            (status,_),_=self.call({"run_id":"completed"},path="/v1/research",token=token)
+            self.assertEqual(status,"403 Forbidden")
+        (status,_),_=self.call(token=RESEARCH)
+        self.assertEqual(status,"403 Forbidden")
+        for query in ({"run_id":"completed","execute":True},{"run_id":"bad id"},{"run_id":1},{}):
+            (status,_),_=self.call(query,path="/v1/research",token=RESEARCH)
+            self.assertEqual(status,"400 Bad Request")
+        self.assertEqual(self.opens,0)
+        (status,_),body=self.call({"run_id":"unknown"},path="/v1/research",token=RESEARCH)
+        self.assertEqual(status,"404 Not Found")
+        self.assertEqual(body,{"error":"research_run_not_found"})
 
 
 if __name__=="__main__":
