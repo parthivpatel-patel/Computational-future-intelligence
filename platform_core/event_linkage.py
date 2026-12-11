@@ -4,12 +4,12 @@ No relationship, entity, polarity or event time is inferred from a quote.
 The trusted caller supplies interpretations; exact source provenance is
 rechecked before the existing ledger APIs are used.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 import re
 
 from .contracts import _utc
-from .extraction_bridge import ImportedClaims, _digest
+from .extraction_bridge import ImportedClaims, import_claims, _digest
 from .temporal_graph import RelationClaim
 from .contracts import EventProposal
 
@@ -28,12 +28,34 @@ class ClaimRef:
 
 
 @dataclass(frozen=True)
+class DocumentClaimRef:
+    document_id: str
+    claim_id: str
+
+    def __post_init__(self):
+        if (not isinstance(self.document_id,str)
+                or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,256}",self.document_id)
+                or not isinstance(self.claim_id,str)
+                or not re.fullmatch(r"[0-9a-f]{20}",self.claim_id)):
+            raise ValueError("invalid document claim reference")
+
+
+@dataclass(frozen=True)
+class DocumentImport:
+    document: dict
+    raw: bytes
+    text: str
+    claims: tuple[dict,...]
+    available_at: datetime
+
+
+@dataclass(frozen=True)
 class RelationInput:
     subject: str | None
     predicate: str
     object: str
     polarity: str
-    evidence: ClaimRef
+    evidence: ClaimRef | DocumentClaimRef
     valid_from: datetime | None = None
     valid_until: datetime | None = None
 
@@ -114,3 +136,61 @@ def link_imported_event(store, *, receipts, category, event_claims, relations,
                 valid_from=row.valid_from,valid_until=row.valid_until)
             edges.append(edge)
         return LinkedEvent(event,tuple(edges))
+
+
+@dataclass(frozen=True)
+class ImportedEvent:
+    receipts: tuple[ImportedClaims,...]
+    linked: LinkedEvent
+
+
+def import_and_link_event(store, *, documents, category, event_claims, relations,
+                          recorded_at, occurred_at=None):
+    """Import a bounded document batch and link explicit claims atomically.
+
+    Document IDs must be unique within this batch. Caller-selected document
+    claim references are resolved to the source-version-scoped ledger IDs;
+    no automatic event or relationship interpretation is performed. Existing
+    evidence is reused under the importer's original chronology rules.
+    """
+    recorded_at=_utc(recorded_at)
+    if (type(documents) not in (list,tuple) or not 1<=len(documents)<=8
+            or any(type(d) is not DocumentImport or type(d.document) is not dict
+                   or type(d.claims) is not tuple for d in documents)
+            or type(event_claims) not in (list,tuple) or not 1<=len(event_claims)<=32
+            or any(type(ref) is not DocumentClaimRef for ref in event_claims)
+            or type(relations) not in (list,tuple) or len(relations)>100
+            or any(type(row) is not RelationInput
+                   or type(row.evidence) is not DocumentClaimRef for row in relations)):
+        raise ValueError("invalid bounded document handoff")
+    ids=[d.document.get("document_id") for d in documents]
+    if (any(not isinstance(i,str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,256}",i)
+            for i in ids) or len(set(ids))!=len(ids)):
+        raise ValueError("unique document IDs required")
+    if sum(len(d.claims) for d in documents)>10000:
+        raise ValueError("combined claim limit exceeded")
+    if (any(type(d.raw) is not bytes or type(d.text) is not str for d in documents)
+            or sum(len(d.raw) for d in documents)>64*1024*1024
+            or sum(len(d.text) for d in documents)>16*1024*1024):
+        raise ValueError("combined source limit exceeded")
+    with store.transaction():
+        receipts=[]
+        lookup={}
+        for d in documents:
+            receipt=import_claims(store,document=d.document,raw=d.raw,text=d.text,
+                claims=d.claims,available_at=d.available_at,recorded_at=recorded_at)
+            receipts.append(receipt)
+            for claim_id,_ in receipt.mappings:
+                lookup[DocumentClaimRef(d.document["document_id"],claim_id)]=ClaimRef(
+                    receipt.source_version_id,claim_id)
+
+        def resolve(ref):
+            if ref not in lookup:
+                raise ValueError("document claim not in handoff")
+            return lookup[ref]
+
+        linked=link_imported_event(store,receipts=tuple(receipts),category=category,
+            event_claims=tuple(resolve(ref) for ref in event_claims),
+            relations=tuple(replace(row,evidence=resolve(row.evidence)) for row in relations),
+            recorded_at=recorded_at,occurred_at=occurred_at)
+        return ImportedEvent(tuple(receipts),linked)
