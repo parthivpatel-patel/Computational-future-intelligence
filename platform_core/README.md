@@ -64,3 +64,6 @@ and evidence-linked resolutions with service-clock chronology.
 
 [Descriptive event studies](EVENT_STUDY.md) reconstruct source-linked
 matched return windows and a pre-event market model.
+
+[Bounded research role orchestration](RESEARCH_WORKFLOW.md) executes a
+trusted local dependency graph; real AI agents and persistent runs remain open.
