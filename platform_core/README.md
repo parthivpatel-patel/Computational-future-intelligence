@@ -67,3 +67,6 @@ matched return windows and a pre-event market model.
 
 [Bounded research role orchestration](RESEARCH_WORKFLOW.md) executes a
 trusted local dependency graph; real AI agents and persistent runs remain open.
+
+[Local event-study sensitivity workflow](EVENT_RESEARCH.md) connects the
+research executor to a real analytical handler with explicit review limits.
