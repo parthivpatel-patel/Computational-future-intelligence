@@ -18,20 +18,15 @@ MAX_TEXT = 16 * 1024 * 1024
 class ImportedClaims:
     source_version_id: str
     mappings: tuple[tuple[str,str], ...]
+    batch_id: str | None = None
 
 
 def _digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def import_claims(store, *, document, raw, text, claims, available_at, recorded_at):
-    """Import one extractor document manifest and its candidate claim records.
-
-    Document is an entry in manifest.json, and claims are its JSONL rows.
-    Existing identical spans are reused; conflicting categories are rejected.
-    A failed batch leaves no partial records. Original extractor output should
-    be retained by the caller: annotation metadata is not projected to spans.
-    """
+def _prepare_claims(*, document, raw, text, claims, available_at, recorded_at):
+    """Validate the original extractor handoff without changing the ledger."""
     if type(document) is not dict:
         raise ValueError("document manifest entry required")
     available_at,recorded_at=_utc(available_at),_utc(recorded_at)
@@ -91,9 +86,25 @@ def import_claims(store, *, document, raw, text, claims, available_at, recorded_
             raise ValueError("invalid categories")
         tags=_categories(categories)
         prepared.append((expected,start,end,quote,tags))
-    from .contracts import build_source,build_evidence
+    from .contracts import build_source
     candidate=build_source(source_id="extractor:"+doc_id,reference=url,raw=raw,text=text,
         parser_version=parser,available_at=available_at,recorded_at=recorded_at)
+    return candidate,prepared
+
+
+def import_claims(store, *, document, raw, text, claims, available_at, recorded_at):
+    """Atomically import candidate spans and preserve their original metadata.
+
+    The manifest and full candidate rows are archived as canonical JSON, not
+    interpreted as verified facts. Identical batches retain their first
+    recording time and conflicting span categories fail closed.
+    """
+    from .contracts import build_evidence
+    from .extraction_archive import _record_batch
+    candidate,prepared=_prepare_claims(document=document,raw=raw,text=text,
+        claims=claims,available_at=available_at,recorded_at=recorded_at)
+    available_at,recorded_at=candidate.available_at,candidate.recorded_at
+    url,parser=candidate.reference,candidate.parser_version
     with store.transaction():
         source=store.source_version(candidate.version_id)
         if source is None:
@@ -113,4 +124,6 @@ def import_claims(store, *, document, raw, text, claims, available_at, recorded_
             elif prior.categories!=tags or prior.recorded_at>recorded_at:
                 raise ValueError("existing evidence metadata conflict")
             mappings.append((claim_id,prior.evidence_id))
-        return ImportedClaims(source.version_id,tuple(mappings))
+        batch_id=_record_batch(store,source_version_id=source.version_id,document=document,
+            claims=claims,mappings=mappings,recorded_at=recorded_at)
+        return ImportedClaims(source.version_id,tuple(mappings),batch_id)
