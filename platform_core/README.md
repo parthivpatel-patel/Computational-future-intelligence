@@ -25,8 +25,7 @@ strings; no domain or vendor dependency is embedded in the core.
 Limitations: no rights enforcement, tenant authorization, production identity
 resolution, event verification, contract migration, real market feed or hosted AI calls.
 The [capability registry](CAPABILITIES.md) implements atomic configuration
-changes and versioned dependency checks. Runtime lifecycle execution is not
-yet implemented. The [SQLite storage adapter](STORAGE.md) provides durable
+changes and versioned dependency checks. Runtime lifecycle execution is available for trusted in-process factories. The [SQLite storage adapter](STORAGE.md) provides durable
 records, transactional batches, registry history and checked backups.
 The [ingestion coordinator](INGESTION.md) supports authorized local snapshots,
 bounded acquisition, retries, deduplication and durable acquisition receipts.
@@ -62,3 +61,6 @@ lease-based draining; production rollout orchestration remains pending.
 
 [Durable forecast registration](FORECAST_BOOK.md) persists targets, submissions
 and evidence-linked resolutions with service-clock chronology.
+
+[Descriptive event studies](EVENT_STUDY.md) reconstruct source-linked
+matched return windows and a pre-event market model.
