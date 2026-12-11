@@ -40,6 +40,8 @@ An operator must select source documents that are authorized for this use.
    and reject a query preceding the actual recording time.
 6. Register a local graph-baseline hypothesis research run; persist and
    reproduce its result after reopening the temporary database.
+7. Recover the archived extraction manifest, original candidate fields and
+   external-to-ledger mappings after reopening; check ledger integrity.
 
 The output JSON contains hashes, counts, IDs, chronology and the exact
 reproduction disposition without raw source text or portfolio data. A green
