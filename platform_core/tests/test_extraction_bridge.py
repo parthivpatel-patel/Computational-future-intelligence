@@ -82,5 +82,37 @@ class ExtractionBridgeTests(unittest.TestCase):
         self.assertEqual(self.db.evidence_as_of(T),())
 
 
+class ExtractorCompatibilityTests(unittest.TestCase):
+    def test_actual_rules_output(self):
+        import os
+        import sys
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        root=os.environ.get("CFI_EXTRACTOR_ROOT")
+        if not root:
+            self.skipTest("independent extractor checkout not configured")
+        sys.path.insert(0,root)
+        self.addCleanup(sys.path.remove,root)
+        from evidence.documents import load_document
+        from evidence.rules import extract
+        raw=b"<html><body><p>Revenue was $10 million.</p><p>The outage affected customers.</p></body></html>"
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/"fixture.html"
+            path.write_bytes(raw)
+            document=load_document(path,metadata={"id":"fixture","url":"https://example.invalid/filing",
+                "format":"html","sha256":hashlib.sha256(raw).hexdigest()})
+            claims=extract(document)["claims"]
+            self.assertGreater(len(claims),0)
+            manifest={**document.provenance(),"scope":document.scope,"claims":len(claims)}
+            with SQLiteStore(":memory:") as db:
+                result=import_claims(db,document=manifest,raw=raw,text=document.text,
+                    claims=claims,available_at=T,recorded_at=T)
+                self.assertEqual(len(result.mappings),len(claims))
+                for row, (external_id,evidence_id) in zip(claims,result.mappings):
+                    self.assertEqual(external_id,row["claim_id"])
+                    self.assertEqual(db.evidence_record(evidence_id).quote,row["quote"])
+                self.assertTrue(db.check_integrity())
+
+
 if __name__=="__main__":
     unittest.main()
