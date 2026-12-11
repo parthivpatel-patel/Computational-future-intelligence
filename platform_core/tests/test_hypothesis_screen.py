@@ -79,5 +79,49 @@ class HypothesisTests(unittest.TestCase):
         self.assertFalse(r.challenges)
 
 
+    def test_workflow_candidate_remains_review_only(self):
+        from platform_core.hypothesis_screen import run_hypothesis_research
+        self.edge("disputes",self.d.evidence_id)
+        gateway=self.baseline()
+        result=run_hypothesis_research(self.db,gateway,self.grant,
+            predicates=["related"],cutoff=T,effective_at=T)
+        self.assertTrue(result.complete)
+        self.assertFalse(result.publication_authorized)
+        self.assertEqual(gateway.calls,1)
+        rows={s.step_id:json.loads(s.output_json) for s in result.steps}
+        self.assertEqual(rows["hypothesize"]["status"],"candidate")
+        self.assertEqual(rows["challenge"]["challenges"][0]["status"],
+                         "matching_contested_path")
+        self.assertEqual(rows["challenge"]["unmatched_targets"],["contract:fixture"])
+        self.assertEqual(rows["validate"]["status"],"requires_independent_review")
+        self.assertFalse(rows["validate"]["semantic_truth_verified"])
+        self.assertFalse(rows["validate"]["live_signal_authorized"])
+
+    def test_workflow_abstention_is_not_a_verified_result(self):
+        from platform_core.hypothesis_screen import run_hypothesis_research
+        grant=replace(self.grant,evidence_ids=(self.e.evidence_id,))
+        result=run_hypothesis_research(self.db,self.baseline(grant),grant,
+            predicates=["related"],cutoff=T,effective_at=T)
+        rows={s.step_id:json.loads(s.output_json) for s in result.steps}
+        self.assertEqual(rows["hypothesize"]["status"],"abstained")
+        self.assertEqual(rows["challenge"]["challenges"],[])
+        self.assertEqual(rows["validate"]["status"],"no_candidate_for_review")
+        self.assertFalse(result.publication_authorized)
+
+    def test_workflow_rejected_evidence_preserves_receipt(self):
+        from platform_core.hypothesis_screen import run_hypothesis_research
+        model=ModelSpec("fixture.local","1","local")
+        grant=replace(self.grant,model=model)
+        output=json.dumps({"hypotheses":[{"target":"issuer:fixture",
+            "statement":"Candidate","evidence_ids":[self.d.evidence_id]}]}).encode()
+        result=run_hypothesis_research(self.db,Gateway({model:lambda raw:output}),grant,
+            predicates=["related"],cutoff=T,effective_at=T)
+        rows={s.step_id:json.loads(s.output_json) for s in result.steps}
+        self.assertEqual(rows["hypothesize"]["status"],"rejected")
+        self.assertEqual(rows["hypothesize"]["reason"],"invalid_output_schema")
+        self.assertEqual(rows["challenge"]["challenges"],[])
+        self.assertEqual(rows["validate"]["candidate_count"],0)
+
+
 if __name__=="__main__":
     unittest.main()
