@@ -76,3 +76,6 @@ results and review dispositions without granting publication authority.
 
 [Constrained model gateway](MODEL_GATEWAY.md) validates local adapter requests,
 scoped evidence and candidate output; external models remain disabled.
+
+[Local hypothesis screening](HYPOTHESIS_SCREEN.md) connects scoped model
+candidates to graph evidence checks and an offline rules baseline.
