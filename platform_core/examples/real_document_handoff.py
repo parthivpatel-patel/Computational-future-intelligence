@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 from platform_core.contracts import _utc
 from platform_core.event_linkage import DocumentImport, DocumentClaimRef, RelationInput, import_and_link_event
 from platform_core.exposure import Holding, candidate_exposures
+from platform_core.extraction_archive import get_extraction_batch
 from platform_core.hypothesis_screen import BASELINE
 from platform_core.model_gateway import ResearchGrant
 from platform_core.research_book import HypothesisManifest, ResearchBook
@@ -105,10 +106,19 @@ def replay(case_id, path, *, recorded_at, expected_sha256):
             if json.loads(outcome["steps"][1]["output_json"])["status"]!="candidate":
                 raise RuntimeError("expected candidate hypothesis")
             digest=run.result_sha256
+            receipt=result.receipts[0]
+            archive_id=receipt.batch_id
         with SQLiteStore(db_path) as db:
             book=ResearchBook(db,clock=lambda:recorded_at)
             if book.get("notice").result_sha256!=digest or not book.reproduce("notice"):
                 raise RuntimeError("research replay failed")
+            archive=get_extraction_batch(db,archive_id,cutoff=recorded_at)
+            if (archive is None or archive.claims!=tuple(claims)
+                    or archive.mappings!=receipt.mappings
+                    or archive.document!=json.loads(json.dumps(manifest))):
+                raise RuntimeError("extraction archive replay failed")
+            if not db.check_integrity():
+                raise RuntimeError("ledger integrity failed")
     return {"schema_version":1,"status":"passed","case_id":case_id,"source_url":case["url"],
             "raw_sha256":sha,"text_sha256":document.text_sha256,
             "parser_version":manifest["parser_version"],"recorded_at":recorded_at.isoformat(),
@@ -117,6 +127,7 @@ def replay(case_id, path, *, recorded_at, expected_sha256):
             "matching_policy_paths":len(report.candidates),
             "unmatched_holdings":list(report.unmatched_holding_ids),
             "research_result_sha256":digest,"reproduced_after_restart":True,
+            "extraction_batch_id":archive_id,"metadata_reproduced_after_restart":True,
             "pre_recording_event_rejected":True,"external_model_calls":0,
             "notice":"Actual historical source; explicit policy topic only. Fictional holdings; no verified exposure or accuracy benchmark."}
 
