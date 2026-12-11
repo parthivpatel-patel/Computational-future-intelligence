@@ -2,7 +2,8 @@
 
 ReportApplication is a dependency-free WSGI callable for a trusted
 single-tenant deployment. It exposes POST /v1/report and POST /v1/screen
-with distinct report:read and screen:read scopes. The host injects a
+with distinct report:read and screen:read scopes. POST /v1/research requires
+research:read and an exact JSON object containing only a run_id. The host injects a
 context-managed private store factory and provisioned token digests.
 Generate random tokens using secrets.token_urlsafe(32) or stronger;
 store tokens outside Git and use token_digest only during provisioning.
@@ -23,3 +24,10 @@ There is no per-user data authorization, token expiry/revocation service,
 persistent access audit, internet-facing deployment or TLS termination.
 Do not expose directly to the internet. Tests exercise WSGI calls and
 real local SQLite data; no live deployment is claimed.
+
+The research route returns an existing run manifest, pending/recorded status,
+canonical recorded workflow result, result digest and review disposition.
+A missing run returns 404. The endpoint does not register, execute, reproduce
+or review runs, call models or contact providers. A recorded run is not a
+verified claim or publication approval. Treat research manifests and results
+as private; use a separate provisioned credential.
