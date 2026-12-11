@@ -16,10 +16,11 @@ from .contracts import _utc
 from .exposure import Holding, candidate_exposures
 from .screening import BaselinePair, screen_portfolio
 from .storage import StorageError
+from .research_book import ResearchBook, _id
 
 MAX_BODY = 65536
 MAX_RESPONSE = 2 * 1024 * 1024
-_SCOPES = frozenset(("report:read","screen:read"))
+_SCOPES = frozenset(("report:read","screen:read","research:read"))
 _TOKEN = re.compile(r"[A-Za-z0-9_-]{43,128}")
 
 
@@ -149,7 +150,8 @@ class ReportApplication:
             start_response(status,headers)
             return [body]
 
-        routes={"/v1/report":("report:read",False),"/v1/screen":("screen:read",True)}
+        routes={"/v1/report":("report:read",False),"/v1/screen":("screen:read",True),
+                "/v1/research":("research:read",None)}
         route=routes.get(environ.get("PATH_INFO"))
         if route is None or environ.get("QUERY_STRING",""):
             return respond("404 Not Found",b'{"error":"not_found"}')
@@ -171,16 +173,39 @@ class ReportApplication:
             if len(raw)!=size:
                 raise ValueError("incomplete body")
             obj=json.loads(raw.decode("utf-8"),object_pairs_hook=_unique,parse_constant=_bad_constant)
-            params=_decode_query(obj,screening=screening)
+            if screening is None:
+                if type(obj) is not dict or set(obj)!={"run_id"}:
+                    raise ValueError("invalid research query")
+                _id(obj["run_id"])
+                params=obj
+            else:
+                params=_decode_query(obj,screening=screening)
         except (ValueError,TypeError,KeyError,OSError,RecursionError):
             return respond("400 Bad Request",b'{"error":"invalid_query"}')
         try:
             with self.store_factory() as store:
-                result=(screen_portfolio if screening else candidate_exposures)(store,**params)
-            output=_encode({"schema_version":1,
-                "kind":"portfolio_candidate_screen" if screening else "candidate_relationship_report",
-                "scope_notice":"Candidate relationships only; not a verified exposure or risk estimate.",
-                "result":asdict(result)})
+                if screening is None:
+                    with store.transaction():
+                        book=ResearchBook(store)
+                        run=book.get(params["run_id"])
+                        if run is None:
+                            return respond("404 Not Found",b'{"error":"research_run_not_found"}')
+                        payload={"schema_version":1,"kind":"recorded_research_run",
+                            "scope_notice":"Recorded research only; no publication or live signal authority.",
+                            "result":{"run_id":run.run_id,"manifest":json.loads(run.manifest.encode()),
+                                "registered_at":run.registered_at,"completed_at":run.completed_at,
+                                "status":"pending" if run.completed_at is None else "recorded",
+                                "result":None if run.result_json is None else json.loads(run.result_json),
+                                "result_sha256":run.result_sha256,
+                                "review":book.review_record(run.run_id),
+                                "publication_authorized":False}}
+                else:
+                    result=(screen_portfolio if screening else candidate_exposures)(store,**params)
+                    payload={"schema_version":1,
+                        "kind":"portfolio_candidate_screen" if screening else "candidate_relationship_report",
+                        "scope_notice":"Candidate relationships only; not a verified exposure or risk estimate.",
+                        "result":asdict(result)}
+            output=_encode(payload)
         except OverflowError:
             return respond("422 Unprocessable Entity",b'{"error":"response_limit"}')
         except ValueError:
