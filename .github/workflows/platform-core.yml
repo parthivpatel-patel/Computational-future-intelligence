@@ -44,6 +44,31 @@ jobs:
         env:
           CFI_EXTRACTOR_ROOT: ${{ github.workspace }}/independent-extractor/research/prototype_0
 
+  offline-handoff-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ec35b81485a17a03890960c84a83f9252df49d7c
+          path: independent-extractor
+          persist-credentials: false
+      - name: Package public code only for offline source validation
+        run: |
+          mkdir -p "$RUNNER_TEMP/cfi-handoff/extractor"
+          cp -R platform_core "$RUNNER_TEMP/cfi-handoff/"
+          cp -R independent-extractor/research/prototype_0/evidence "$RUNNER_TEMP/cfi-handoff/extractor/"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/cfi-handoff/platform-revision.txt"
+          printf '%s\n' ec35b81485a17a03890960c84a83f9252df49d7c > "$RUNNER_TEMP/cfi-handoff/extractor-revision.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-handoff-code
+          path: ${{ runner.temp }}/cfi-handoff/
+          retention-days: 1
+          if-no-files-found: error
+
   real-document-handoff:
     runs-on: ubuntu-latest
     timeout-minutes: 5
