@@ -121,5 +121,98 @@ class ResearchBookTests(unittest.TestCase):
             self.assertTrue(db.check_integrity())
 
 
+class HypothesisBookTests(unittest.TestCase):
+    def setUp(self):
+        from platform_core.hypothesis_screen import BASELINE
+        from platform_core.model_gateway import ResearchGrant
+        from platform_core.research_book import HypothesisManifest
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path=Path(tmp.name)/"hypotheses.db"
+        with SQLiteStore(self.path) as db:
+            raw=b"event relation"
+            s=db.add_source(source_id="fixture",reference="synthetic://fixture",
+                raw=raw,text=raw.decode(),parser_version="utf8-v1",available_at=T,recorded_at=T)
+            e=db.add_evidence(source_version_id=s.version_id,start=0,end=5,
+                quote="event",categories=["fixture"],recorded_at=T)
+            rel=db.add_evidence(source_version_id=s.version_id,start=6,end=14,
+                quote="relation",categories=["fixture"],recorded_at=T)
+            event=db.propose_event(category="fixture",evidence_ids=[e.evidence_id],recorded_at=T)
+            db.add_relation(subject=event.event_id,predicate="related",
+                object="issuer:fixture",polarity="supports",evidence_id=rel.evidence_id,recorded_at=T)
+            grant=ResearchGrant(BASELINE,event.event_id,(e.evidence_id,rel.evidence_id),
+                ("issuer:fixture",),"fixture")
+            self.manifest=HypothesisManifest(grant,("related",),T,T)
+
+    def book(self,db):
+        return ResearchBook(db,clock=lambda:C)
+
+    def test_baseline_restart_reproduce_and_review(self):
+        with SQLiteStore(self.path) as db:
+            self.assertIsNone(self.book(db).register("hypothesis",self.manifest).completed_at)
+        with SQLiteStore(self.path) as db:
+            b=self.book(db)
+            run=b.execute("hypothesis")
+            result=json.loads(run.result_json)
+            self.assertTrue(result["complete"])
+            self.assertFalse(result["publication_authorized"])
+            receipt=json.loads(result["steps"][1]["output_json"])
+            self.assertEqual(receipt["status"],"candidate")
+            self.assertFalse(receipt["verified"])
+            self.assertEqual(len(receipt["input_sha256"]),64)
+            self.assertEqual(len(receipt["output_sha256"]),64)
+            self.assertTrue(b.reproduce("hypothesis"))
+            self.assertEqual(b.execute("hypothesis"),run)
+            self.assertEqual(b.review("hypothesis",disposition="reviewed",
+                reviewer_reference="fixture")["result_sha256"],run.result_sha256)
+            self.assertTrue(db.check_integrity())
+        with SQLiteStore(self.path) as db:
+            self.assertEqual(self.book(db).get("hypothesis"),run)
+
+    def test_nonbaseline_requires_explicit_gateway_and_does_not_reinvoke(self):
+        from platform_core.model_gateway import Gateway,ModelSpec
+        model=ModelSpec("fixture.local","1","local")
+        m=replace(self.manifest,grant=replace(self.manifest.grant,model=model))
+        with SQLiteStore(self.path) as db:
+            b=self.book(db)
+            b.register("custom",m)
+            with self.assertRaises(ValueError):
+                b.execute("custom")
+            self.assertIsNone(b.get("custom").completed_at)
+            gateway=Gateway({model:lambda raw:b'{"hypotheses":[]}'},max_calls=1)
+            run=b.execute("custom",gateway=gateway)
+            self.assertEqual(gateway.calls,1)
+            self.assertEqual(b.execute("custom",gateway=gateway),run)
+            self.assertEqual(gateway.calls,1)
+            self.assertEqual(json.loads(json.loads(run.result_json)["steps"][1]["output_json"])["status"],"abstained")
+            with self.assertRaises(ValueError):
+                b.reproduce("custom")
+
+    def test_scope_immutable_and_external_disabled(self):
+        from platform_core.model_gateway import ModelSpec
+        with SQLiteStore(self.path) as db:
+            b=self.book(db)
+            b.register("hypothesis",self.manifest)
+            with self.assertRaises(ValueError):
+                b.register("hypothesis",replace(self.manifest,predicates=("different",)))
+            with self.assertRaises(ValueError):
+                b.register("missing",replace(self.manifest,grant=replace(
+                    self.manifest.grant,evidence_ids=self.manifest.grant.evidence_ids[1:])))
+            with self.assertRaises(ValueError):
+                replace(self.manifest,grant=replace(self.manifest.grant,
+                    model=ModelSpec("fixture.external","1","external")))
+
+    def test_result_digest_corruption_detected(self):
+        with SQLiteStore(self.path) as db:
+            b=self.book(db)
+            b.register("hypothesis",self.manifest)
+            b.execute("hypothesis")
+        with sqlite3.connect(self.path) as db:
+            db.execute("UPDATE research_runs SET result_sha256='bad'")
+        with SQLiteStore(self.path) as db:
+            with self.assertRaises(StorageError):
+                self.book(db).get("hypothesis")
+
+
 if __name__=="__main__":
     unittest.main()
