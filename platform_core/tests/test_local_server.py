@@ -69,5 +69,26 @@ class LocalServerTests(unittest.TestCase):
             credentials_from_env({"CFI_REPORT_TOKEN":"short"})
 
 
+    def test_research_credential_and_loopback_read(self):
+        token="c"*43
+        credentials=credentials_from_env({"CFI_RESEARCH_TOKEN":token})
+        self.assertEqual(credentials[0].scopes,frozenset(["research:read"]))
+        with create_server(self.path,credentials=credentials,port=0) as server:
+            worker=threading.Thread(target=server.handle_request,daemon=True)
+            server.timeout=5
+            worker.start()
+            conn=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+            try:
+                conn.request("POST","/v1/research",body='{"run_id":"missing"}',
+                    headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"})
+                response=conn.getresponse()
+                self.assertEqual(response.status,404)
+                self.assertEqual(json.loads(response.read()),{"error":"research_run_not_found"})
+            finally:
+                conn.close()
+                worker.join(timeout=6)
+                self.assertFalse(worker.is_alive())
+
+
 if __name__=="__main__":
     unittest.main()
