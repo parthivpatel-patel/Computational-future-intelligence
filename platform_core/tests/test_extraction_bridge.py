@@ -1,0 +1,86 @@
+from copy import deepcopy
+from datetime import datetime,timedelta,timezone
+import hashlib
+import unittest
+
+from platform_core.extraction_bridge import import_claims
+from platform_core.storage import SQLiteStore
+
+T=datetime(2026,1,1,tzinfo=timezone.utc)
+
+
+class ExtractionBridgeTests(unittest.TestCase):
+    def setUp(self):
+        self.db=SQLiteStore(":memory:")
+        self.addCleanup(self.db.close)
+        self.raw=b"<p>Revenue was $10 million.</p><p>Outage affected customers.</p>"
+        self.text="Revenue was $10 million.\nOutage affected customers."
+        self.doc=dict(document_id="fixture",url="https://example.invalid/filing",
+            parser_version="fixture-v1",source_sha256=hashlib.sha256(self.raw).hexdigest(),
+            text_sha256=hashlib.sha256(self.text.encode()).hexdigest(),scope=None,claims=2)
+        self.rows=[self.row(0,24,"financial_figure"),self.row(25,len(self.text),"event_report")]
+
+    def row(self,start,end,category):
+        source={k:self.doc[k] for k in ("document_id","url","source_sha256","text_sha256","parser_version")}
+        key=f"{source['source_sha256']}:{source['text_sha256']}:{start}:{end}"
+        return dict(claim_id=hashlib.sha256(key.encode()).hexdigest()[:20],
+            document_id="fixture",claim_type="document_assertion",review_state="candidate",
+            categories=[category],quote=self.text[start:end],source=source,
+            locator=dict(start=start,end=end,page=None,section=None,section_kind=None),
+            extractors=["rules-v1"],qualifiers=[])
+
+    def run_import(self,**kw):
+        return import_claims(self.db,**(dict(document=self.doc,raw=self.raw,text=self.text,
+            claims=self.rows,available_at=T,recorded_at=T)|kw))
+
+    def test_import_and_replay(self):
+        receipt=self.run_import()
+        self.assertEqual(len(receipt.mappings),2)
+        e=self.db.evidence_record(receipt.mappings[0][1])
+        self.assertEqual(e.quote,self.rows[0]["quote"])
+        self.assertEqual(e.state,"candidate")
+        self.assertEqual(self.db.events_as_of(T),())
+        self.assertEqual(self.run_import(recorded_at=T+timedelta(days=1)),receipt)
+        self.assertEqual(self.db.evidence_record(e.evidence_id).recorded_at,T)
+
+    def test_reject_changed_bytes_text_and_quote(self):
+        for kw in (dict(raw=self.raw+b"x"),dict(text=self.text+"x")):
+            with self.assertRaises(ValueError):
+                self.run_import(**kw)
+        rows=deepcopy(self.rows)
+        rows[1]["quote"]="wrong"
+        with self.assertRaises(ValueError):
+            self.run_import(claims=rows)
+        self.assertEqual(self.db.sources_as_of(T),())
+
+    def test_reject_provenance_id_count_and_scope(self):
+        for field,value in (("claim_id","fake"),("review_state","verified"),
+                            ("document_id","other")):
+            rows=deepcopy(self.rows)
+            rows[0][field]=value
+            with self.assertRaises(ValueError):
+                self.run_import(claims=rows)
+        with self.assertRaises(ValueError):
+            self.run_import(claims=self.rows[:1])
+        with self.assertRaises(ValueError):
+            self.run_import(document=self.doc|{"scope":[0,24]})
+        self.assertEqual(self.db.sources_as_of(T),())
+
+    def test_transaction_rollback_on_existing_category_conflict(self):
+        first=self.run_import(document=self.doc|{"claims":1},claims=self.rows[1:])
+        rows=deepcopy(self.rows)
+        rows[1]["categories"]=["relationship"]
+        with self.assertRaises(ValueError):
+            self.run_import(claims=rows)
+        self.assertEqual(len(self.db.evidence_as_of(T)),1)
+        self.assertEqual(self.db.evidence_record(first.mappings[0][1]).categories,("event_report",))
+
+    def test_no_backdating(self):
+        self.run_import(recorded_at=T+timedelta(days=1))
+        with self.assertRaises(ValueError):
+            self.run_import()
+        self.assertEqual(self.db.evidence_as_of(T),())
+
+
+if __name__=="__main__":
+    unittest.main()
