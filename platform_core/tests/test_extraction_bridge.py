@@ -195,6 +195,104 @@ class ExtractionBridgeTests(unittest.TestCase):
         self.assertEqual(self.db.events_as_of(T),())
 
 
+    def test_archive_preserves_metadata_and_mapping_across_restart(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from platform_core.extraction_archive import get_extraction_batch
+        rows=deepcopy(self.rows)
+        rows[1]["qualifiers"]=["conditional"]
+        rows[1]["entities"]=[{"id":"issuer:fixture","confidence":0.75}]
+        rows[1]["locator"]["section"]="Item 8.01"
+        doc=self.doc|{"rights_review":"pending","warnings":["fixture"]}
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/"archive.db"
+            with SQLiteStore(path) as db:
+                kw=dict(document=doc,raw=self.raw,text=self.text,claims=rows,available_at=T)
+                receipt=import_claims(db,**kw,recorded_at=T)
+                self.assertTrue(receipt.batch_id.startswith("extraction:"))
+                self.assertIsNone(get_extraction_batch(db,receipt.batch_id,cutoff=T-timedelta(microseconds=1)))
+            with SQLiteStore(path) as db:
+                batch=get_extraction_batch(db,receipt.batch_id,cutoff=T)
+                self.assertEqual(batch.document,doc)
+                self.assertEqual(batch.claims,tuple(rows))
+                self.assertEqual(batch.mappings,receipt.mappings)
+                self.assertEqual(batch.source_version_id,receipt.source_version_id)
+                self.assertEqual(batch.recorded_at,T)
+                self.assertEqual(import_claims(db,**kw,recorded_at=T+timedelta(days=1)),receipt)
+                self.assertEqual(get_extraction_batch(db,receipt.batch_id,cutoff=T+timedelta(days=1)),batch)
+                self.assertTrue(db.check_integrity())
+
+    def test_distinct_extractor_annotations_do_not_overwrite_old_batch(self):
+        from platform_core.extraction_archive import get_extraction_batch
+        first=self.run_import()
+        rows=deepcopy(self.rows)
+        rows[1]["qualifiers"]=["estimated"]
+        later=T+timedelta(days=1)
+        second=self.run_import(claims=rows,recorded_at=later)
+        self.assertNotEqual(first.batch_id,second.batch_id)
+        self.assertEqual(first.mappings,second.mappings)
+        self.assertIsNone(get_extraction_batch(self.db,second.batch_id,cutoff=T))
+        self.assertEqual(get_extraction_batch(self.db,first.batch_id,cutoff=later).claims[1]["qualifiers"],[])
+        self.assertEqual(get_extraction_batch(self.db,second.batch_id,cutoff=later).claims[1]["qualifiers"],["estimated"])
+        self.assertEqual(len(self.db.evidence_as_of(later)),2)
+        with self.assertRaises(ValueError):
+            self.run_import(claims=rows,recorded_at=T)
+
+    def test_invalid_archive_payload_rolls_back_import(self):
+        rows=deepcopy(self.rows)
+        rows[1]["confidence"]=float("nan")
+        with self.assertRaises(ValueError):
+            self.run_import(claims=rows)
+        self.assertEqual(self.db.sources_as_of(T),())
+        self.assertEqual(self.db.evidence_as_of(T),())
+        self.assertTrue(self.db.check_integrity())
+
+    def test_archive_corruption_detected(self):
+        import sqlite3
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from platform_core.storage import StorageError
+        from platform_core.extraction_archive import get_extraction_batch
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/"archive.db"
+            with SQLiteStore(path) as db:
+                receipt=import_claims(db,document=self.doc,raw=self.raw,text=self.text,
+                    claims=self.rows,available_at=T,recorded_at=T)
+            with sqlite3.connect(path) as db:
+                db.execute("UPDATE extraction_batches SET payload='{}'")
+            with SQLiteStore(path) as db:
+                with self.assertRaises(StorageError):
+                    get_extraction_batch(db,receipt.batch_id,cutoff=T)
+                with self.assertRaises(StorageError):
+                    db.check_integrity()
+
+    def test_v7_migration_preserves_existing_evidence_without_inventing_archive(self):
+        import sqlite3
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from platform_core.storage import DATABASE_VERSION
+        from platform_core.extraction_archive import get_extraction_batch
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/"old.db"
+            with SQLiteStore(path) as db:
+                receipt=import_claims(db,document=self.doc,raw=self.raw,text=self.text,
+                    claims=self.rows,available_at=T,recorded_at=T)
+            with sqlite3.connect(path) as db:
+                db.execute("DROP TABLE extraction_batches")
+                db.execute("PRAGMA user_version=7")
+            with SQLiteStore(path) as db:
+                self.assertIsNone(get_extraction_batch(db,receipt.batch_id,cutoff=T))
+                self.assertEqual(len(db.evidence_as_of(T)),2)
+                self.assertTrue(db.check_integrity())
+                restored=import_claims(db,document=self.doc,raw=self.raw,text=self.text,
+                    claims=self.rows,available_at=T,recorded_at=T+timedelta(days=1))
+                self.assertEqual(restored,receipt)
+                self.assertIsNone(get_extraction_batch(db,restored.batch_id,cutoff=T))
+                self.assertTrue(db.check_integrity())
+            with sqlite3.connect(path) as db:
+                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],DATABASE_VERSION)
+
+
 class ExtractorCompatibilityTests(unittest.TestCase):
     def test_actual_rules_output(self):
         import os
