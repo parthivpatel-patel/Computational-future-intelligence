@@ -27,5 +27,5 @@ The validator returns review-only dispositions, never verified truth or
 permission to publish, trade or deploy. These are logical roles using trusted
 local adapters, not autonomous learned agents. The enclosing transaction holds
 a write reservation while the local adapter runs; the host must provide
-bounded trusted execution. Durable model receipts and external inference are
-not implemented by this workflow.
+bounded trusted execution. The research book can persist the complete local workflow result and
+model receipt digests; external inference remains disabled.
