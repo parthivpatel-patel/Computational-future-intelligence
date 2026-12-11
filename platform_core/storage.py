@@ -18,7 +18,7 @@ from .contracts import (
 )
 from .capabilities import Capability, Dependency, Registry, Snapshot
 
-DATABASE_VERSION = 7
+DATABASE_VERSION = 8
 APPLICATION_ID = 0x43464931
 
 
@@ -186,6 +186,17 @@ _RESEARCH_SCHEMA = (
 )
 
 
+_EXTRACTION_SCHEMA = (
+    """CREATE TABLE extraction_batches (
+        id TEXT PRIMARY KEY NOT NULL,
+        source_version_id TEXT NOT NULL REFERENCES sources(id),
+        recorded_at TEXT NOT NULL,
+        payload TEXT NOT NULL
+    )""",
+    "CREATE INDEX extraction_source_idx ON extraction_batches(source_version_id,recorded_at,id)",
+)
+
+
 def _encode_snapshot(snapshot):
     return _json(asdict(snapshot))
 
@@ -279,7 +290,7 @@ class SQLiteStore:
                 db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
                 version = 1
                 app = APPLICATION_ID
-            if app != APPLICATION_ID or version not in (1, 2, 3, 4, 5, 6, DATABASE_VERSION):
+            if app != APPLICATION_ID or version not in (1, 2, 3, 4, 5, 6, 7, DATABASE_VERSION):
                 raise StorageError(f"unsupported database identity/version: {app}/{version}")
             if version == 1:
                 for statement in _JOURNAL_SCHEMA:
@@ -303,6 +314,10 @@ class SQLiteStore:
                 version = 6
             if version == 6:
                 for statement in _RESEARCH_SCHEMA:
+                    db.execute(statement)
+                version = 7
+            if version == 7:
+                for statement in _EXTRACTION_SCHEMA:
                     db.execute(statement)
                 db.execute(f"PRAGMA user_version = {DATABASE_VERSION}")
             self.registry_snapshot()
@@ -788,6 +803,8 @@ class SQLiteStore:
                 self._relation(row)
             self.forecast_book().check_integrity()
             self.research_book().check_integrity()
+            from .extraction_archive import _check_integrity
+            _check_integrity(self)
         return True
 
     def backup_to(self, destination):
