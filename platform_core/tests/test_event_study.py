@@ -100,5 +100,66 @@ class StudyTests(unittest.TestCase):
                 replace(self.plan,**changes)
 
 
+    def linked_impact(self,*,asset_sources=None,cutoff=C,additional_holdings=()):
+        from platform_core.event_impact import EquityStudyInput,estimate_linked_impact
+        from platform_core.exposure import Holding
+        selection=EquityStudyInput(Holding("equity","issuer:fixture"),self.plan,
+            (self.sa,) if asset_sources is None else asset_sources,(self.sb,))
+        return estimate_linked_impact(self.db,self.event.event_id,(selection,),
+            predicates=("related",),cutoff=cutoff,effective_at=T,
+            additional_holdings=additional_holdings)
+
+    def add_path(self,polarity="supports",recorded=T):
+        return self.db.add_relation(subject=self.event.event_id,predicate="related",
+            object="issuer:fixture",polarity=polarity,evidence_id=self.event.evidence_ids[0],
+            recorded_at=recorded)
+
+    def test_linked_impact_computed_and_prediction_graph_only(self):
+        from platform_core.exposure import Holding
+        self.add_path()
+        self.db.add_relation(subject="issuer:fixture",predicate="related",
+            object="contract:fixture",polarity="supports",
+            evidence_id=self.event.evidence_ids[0],recorded_at=T)
+        result=self.linked_impact(additional_holdings=(Holding("prediction","contract:fixture"),))
+        self.assertTrue(result.complete)
+        self.assertFalse(result.causal_claim_authorized)
+        self.assertFalse(result.live_signal_authorized)
+        self.assertEqual(len(result.equities),1)
+        self.assertEqual(result.equities[0].path_status,"candidate_path")
+        self.assertEqual(result.equities[0].study_status,"computed_descriptive")
+        self.assertEqual(result.equities[0].study.cumulative_abnormal_return,Decimal(0))
+        self.assertEqual({p.holding_id for p in result.exposure.candidates},{"equity","prediction"})
+
+    def test_linked_impact_unmatched_not_zero(self):
+        result=self.linked_impact()
+        self.assertFalse(result.complete)
+        self.assertEqual(result.equities[0].path_status,"no_returned_path")
+        self.assertIsNone(result.equities[0].study)
+        self.assertEqual(result.exposure.unmatched_holding_ids,("equity",))
+
+    def test_linked_impact_contested_and_missing_bars(self):
+        self.add_path()
+        self.add_path("disputes")
+        result=self.linked_impact(asset_sources=(self.save("ASSET",self.a[:-1]),))
+        self.assertFalse(result.complete)
+        self.assertEqual(result.equities[0].path_status,"contested_candidate")
+        self.assertEqual(result.equities[0].study_status,"unavailable")
+        self.assertIsNone(result.equities[0].study)
+        self.assertTrue(result.exposure.candidates[0].contested)
+
+    def test_linked_impact_future_graph_claim_not_visible(self):
+        self.add_path(recorded=C+M)
+        result=self.linked_impact()
+        self.assertEqual(result.equities[0].path_status,"no_returned_path")
+        self.assertIsNone(result.equities[0].study)
+
+    def test_prediction_contract_not_treated_as_equity(self):
+        from platform_core.event_impact import EquityStudyInput
+        from platform_core.exposure import Holding
+        with self.assertRaises(ValueError):
+            EquityStudyInput(Holding("prediction","contract:fixture"),self.plan,
+                (self.sa,),(self.sb,))
+
+
 if __name__=="__main__":
     unittest.main()
