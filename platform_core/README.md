@@ -53,3 +53,6 @@ candidate mappings and snapshot-specific reviewed quote comparisons.
 
 [Explicit-assumption scenario arithmetic](SCENARIOS.md) provides conditional
 linear P&L calculations, not empirically estimated event impact.
+
+[Binary forecast evaluation](FORECAST_EVALUATION.md) compares explicit
+probabilities on matched resolved targets with coverage diagnostics.
