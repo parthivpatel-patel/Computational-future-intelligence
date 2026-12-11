@@ -47,3 +47,6 @@ queries and comparison against an explicit operator baseline.
 
 [Scoped reporting API](REPORT_API.md) and [private local server](LOCAL_SERVER.md)
 expose single-tenant evaluation interfaces; production deployment is pending.
+
+[Identity and contract comparison](IDENTITY_COMPARISON.md) adds conservative
+candidate mappings and snapshot-specific reviewed quote comparisons.
