@@ -36,7 +36,13 @@ Backups use SQLite's online backup API, refuse overwrite and are integrity
 checked; restore by opening the verified backup as a separate database.
 Backups contain original source bytes and must remain private as appropriate.
 
-Limitations: no migration beyond v1 to v2, tenant isolation, encryption
+Schema v3–v7 add provider control/history, temporal relationships, forecasts
+and durable research records. Schema v8 adds the private extraction archive;
+prior records are preserved, and no missing historical archive is fabricated.
+The integrity and backup checks validate archived payload digests and mappings
+against source versions and evidence. Backups also contain extraction metadata.
+
+Limitations: no tenant isolation, encryption
 or access policy, authenticated audit log, retention policy, large-scale
 performance measurements, external object storage, live feeds or production
 availability guarantees. Hash and consistency checks detect selected accidental
