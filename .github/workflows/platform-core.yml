@@ -43,3 +43,36 @@ jobs:
       - run: python -m unittest discover -s platform_core/tests -p test_extraction_bridge.py -v
         env:
           CFI_EXTRACTOR_ROOT: ${{ github.workspace }}/independent-extractor/research/prototype_0
+
+  real-document-handoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ec35b81485a17a03890960c84a83f9252df49d7c
+          path: independent-extractor
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Acquire and replay two historical government notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          for case in cbp_china_2025 cbp_india_2025; do
+            if [ "$case" = cbp_china_2025 ]; then
+              url=https://www.govinfo.gov/content/pkg/FR-2025-03-06/html/2025-03677.htm
+            else
+              url=https://www.govinfo.gov/content/pkg/FR-2025-08-27/html/2025-16419.htm
+            fi
+            curl --fail --silent --show-error --proto '=https' --connect-timeout 15 --max-time 40 --max-filesize 4194304 --user-agent 'CFI public-document integration test' "$url" -o "$work/$case.html"
+            recorded="$(date -u +%Y-%m-%dT%H:%M:%S+00:00)"
+            sha="$(sha256sum "$work/$case.html" | cut -d ' ' -f 1)"
+            python -m platform_core.examples.real_document_handoff \
+              --extractor-root independent-extractor/research/prototype_0 \
+              --case "$case" --source "$work/$case.html" --sha256 "$sha" --recorded-at "$recorded"
+          done
