@@ -99,6 +99,7 @@ class BookTests(unittest.TestCase):
         with SQLiteStore(self.path):
             pass
         with sqlite3.connect(self.path) as db:
+            db.execute("DROP TABLE IF EXISTS extraction_batches")
             for table in ("research_reviews","research_runs","forecast_resolutions","forecasts","forecast_targets"):
                 db.execute("DROP TABLE "+table)
             db.execute("PRAGMA user_version=5")
