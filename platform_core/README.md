@@ -15,10 +15,9 @@ availability is caller-supplied, not independently certified. Event IDs
 identify proposals, not independently established real-world event identity.
 Candidate assertions do not become verified facts merely by being stored.
 
-Interface boundary: future ingestion and extraction adapters register
-original bytes and exact parser text before submitting candidate spans.
-Existing extractor IDs, categories and provenance must be mapped and tested
-against actual emitted records before integration. This module does not
+The [extraction handoff](EXTRACTION_BRIDGE.md) registers original bytes and
+exact parser text and maps independent extractor candidate IDs to platform
+spans. A pinned offline compatibility test exercises actual rules output. This module does not
 modify the extractor or its dataset. Categories are extensible namespaced
 strings; no domain or vendor dependency is embedded in the core.
 
