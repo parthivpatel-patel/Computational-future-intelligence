@@ -50,3 +50,6 @@ expose single-tenant evaluation interfaces; production deployment is pending.
 
 [Identity and contract comparison](IDENTITY_COMPARISON.md) adds conservative
 candidate mappings and snapshot-specific reviewed quote comparisons.
+
+[Explicit-assumption scenario arithmetic](SCENARIOS.md) provides conditional
+linear P&L calculations, not empirically estimated event impact.
