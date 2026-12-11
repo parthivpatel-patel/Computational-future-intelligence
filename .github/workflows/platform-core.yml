@@ -27,3 +27,19 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m compileall -q platform_core
       - run: python -m unittest discover -s platform_core/tests -v
+
+  extractor-compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ec35b81485a17a03890960c84a83f9252df49d7c
+          path: independent-extractor
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s platform_core/tests -p test_extraction_bridge.py -v
+        env:
+          CFI_EXTRACTOR_ROOT: ${{ github.workspace }}/independent-extractor/research/prototype_0
