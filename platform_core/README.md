@@ -59,3 +59,6 @@ probabilities on matched resolved targets with coverage diagnostics.
 
 [Trusted runtime lifecycle](LIFECYCLE.md) adds staged in-process generations and
 lease-based draining; production rollout orchestration remains pending.
+
+[Durable forecast registration](FORECAST_BOOK.md) persists targets, submissions
+and evidence-linked resolutions with service-clock chronology.

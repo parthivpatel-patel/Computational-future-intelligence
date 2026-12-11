@@ -18,7 +18,7 @@ from .contracts import (
 )
 from .capabilities import Capability, Dependency, Registry, Snapshot
 
-DATABASE_VERSION = 5
+DATABASE_VERSION = 6
 APPLICATION_ID = 0x43464931
 
 
@@ -145,6 +145,29 @@ _GRAPH_SCHEMA = (
 )
 
 
+_FORECAST_SCHEMA = (
+    """CREATE TABLE forecast_targets (
+        target_id TEXT PRIMARY KEY NOT NULL, definition TEXT NOT NULL,
+        forecast_cutoff TEXT NOT NULL, resolution_not_before TEXT NOT NULL,
+        registered_at TEXT NOT NULL,
+        CHECK(registered_at <= forecast_cutoff),
+        CHECK(forecast_cutoff < resolution_not_before)
+    )""",
+    """CREATE TABLE forecasts (
+        target_id TEXT NOT NULL REFERENCES forecast_targets(target_id),
+        model_id TEXT NOT NULL, probability TEXT NOT NULL,
+        recorded_at TEXT NOT NULL,
+        PRIMARY KEY(target_id, model_id)
+    )""",
+    """CREATE TABLE forecast_resolutions (
+        target_id TEXT PRIMARY KEY NOT NULL REFERENCES forecast_targets(target_id),
+        outcome INTEGER NOT NULL CHECK(outcome IN (0,1)),
+        recorded_at TEXT NOT NULL,
+        evidence_id TEXT NOT NULL REFERENCES evidence(id)
+    )""",
+)
+
+
 def _encode_snapshot(snapshot):
     return _json(asdict(snapshot))
 
@@ -238,7 +261,7 @@ class SQLiteStore:
                 db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
                 version = 1
                 app = APPLICATION_ID
-            if app != APPLICATION_ID or version not in (1, 2, 3, 4, DATABASE_VERSION):
+            if app != APPLICATION_ID or version not in (1, 2, 3, 4, 5, DATABASE_VERSION):
                 raise StorageError(f"unsupported database identity/version: {app}/{version}")
             if version == 1:
                 for statement in _JOURNAL_SCHEMA:
@@ -254,6 +277,10 @@ class SQLiteStore:
                 version = 4
             if version == 4:
                 for statement in _GRAPH_SCHEMA:
+                    db.execute(statement)
+                version = 5
+            if version == 5:
+                for statement in _FORECAST_SCHEMA:
                     db.execute(statement)
                 db.execute(f"PRAGMA user_version = {DATABASE_VERSION}")
             self.registry_snapshot()
@@ -692,6 +719,11 @@ class SQLiteStore:
         sql += " ORDER BY id LIMIT ?"
         return tuple(self._relation(row) for row in self._connection.execute(sql,(*args,limit)))
 
+    def forecast_book(self):
+        """Trusted local forecast registration service, sharing this connection."""
+        from .forecast_book import ForecastBook
+        return ForecastBook(self)
+
     def check_integrity(self):
         """Run SQLite structural checks and replay stored record validators."""
         with self.transaction():
@@ -728,6 +760,7 @@ class SQLiteStore:
                 raise StorageError("orphan provider history")
             for row in db.execute("SELECT * FROM relation_claims"):
                 self._relation(row)
+            self.forecast_book().check_integrity()
         return True
 
     def backup_to(self, destination):
