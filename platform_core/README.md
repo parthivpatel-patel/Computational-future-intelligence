@@ -44,3 +44,6 @@ No external dependencies or network calls are required for these tests.
 
 [Portfolio candidate screening](SCREENING.md) supports bounded multi-event
 queries and comparison against an explicit operator baseline.
+
+[Scoped reporting API](REPORT_API.md) and [private local server](LOCAL_SERVER.md)
+expose single-tenant evaluation interfaces; production deployment is pending.
