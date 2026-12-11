@@ -13,10 +13,13 @@ import re
 from .contracts import _utc
 from .event_study import EventStudyPlan
 from .event_research import run_event_research
+from .model_gateway import ResearchGrant, ModelSpec
+from .hypothesis_screen import BASELINE, graph_baseline, run_hypothesis_research
 from .research_workflow import _canonical, MAX_OUTPUT
 from .storage import StorageError, _time, _parse
 
 METHOD = "event_sensitivity_v1"
+HYPOTHESIS_METHOD = "local_hypothesis_research_v1"
 MAX_RESULT = 512 * 1024
 
 
@@ -75,9 +78,54 @@ class Manifest:
 
 
 @dataclass(frozen=True)
+class HypothesisManifest:
+    grant: ResearchGrant
+    predicates: tuple[str,...]
+    cutoff: datetime
+    effective_at: datetime
+
+    def __post_init__(self):
+        if type(self.grant) is not ResearchGrant or self.grant.model.locality!="local":
+            raise ValueError("local research grant required")
+        p=self.predicates
+        if (type(p) is not tuple or not 1<=len(p)<=32
+                or any(not isinstance(v,str) or not re.fullmatch(r"[a-z][a-z0-9_.]{0,127}",v) for v in p)
+                or len(set(p))!=len(p)):
+            raise ValueError("invalid predicate scope")
+        _utc(self.cutoff)
+        _utc(self.effective_at)
+
+    def encode(self):
+        return _encode(dict(method=HYPOTHESIS_METHOD,grant=asdict(self.grant),
+            predicates=self.predicates,cutoff=_time(self.cutoff),effective_at=_time(self.effective_at)))
+
+    @classmethod
+    def decode(cls,raw):
+        obj=json.loads(raw)
+        if obj["method"]!=HYPOTHESIS_METHOD:
+            raise ValueError("unsupported method")
+        g=obj["grant"]
+        grant=ResearchGrant(ModelSpec(**g["model"]),g["event_id"],
+            tuple(g["evidence_ids"]),tuple(g["target_nodes"]),g["approval_reference"])
+        m=cls(grant,tuple(obj["predicates"]),_parse(obj["cutoff"]),_parse(obj["effective_at"]))
+        if m.encode()!=raw:
+            raise ValueError("noncanonical manifest")
+        return m
+
+
+def _decode_manifest(raw):
+    method=json.loads(raw)["method"]
+    if method==METHOD:
+        return Manifest.decode(raw)
+    if method==HYPOTHESIS_METHOD:
+        return HypothesisManifest.decode(raw)
+    raise ValueError("unsupported method")
+
+
+@dataclass(frozen=True)
 class Run:
     run_id: str
-    manifest: Manifest
+    manifest: Manifest | HypothesisManifest
     registered_at: datetime
     result_json: str | None
     result_sha256: str | None
@@ -99,6 +147,9 @@ def _validate_result(raw,manifest):
         raise ValueError("invalid result metadata")
     roles=(("observe","observe"),("hypothesis","hypothesize"),("test","test"),
            ("challenge","challenge"),("validate","validate"))
+    if type(manifest) is HypothesisManifest:
+        roles=(("observe","observe"),("hypothesize","hypothesize"),
+               ("challenge","challenge"),("validate","validate"))
     steps=obj["steps"]
     if not isinstance(steps,list) or len(steps)!=len(roles):
         raise ValueError("invalid step list")
@@ -135,6 +186,20 @@ class ResearchBook:
         return self.store._connection
 
     def _inputs(self,m):
+        if type(m) is HypothesisManifest:
+            event=self.store.event_proposal(m.grant.event_id)
+            if event is None or event.recorded_at>m.cutoff:
+                raise ValueError("event unavailable")
+            if not set(event.evidence_ids)<=set(m.grant.evidence_ids):
+                raise ValueError("event evidence scope incomplete")
+            for eid in m.grant.evidence_ids:
+                record=self.store.evidence_record(eid)
+                if record is None or record.recorded_at>m.cutoff:
+                    raise ValueError("evidence unavailable")
+                source=self.store.source_version(record.source_version_id)
+                if source is None or source.recorded_at>m.cutoff:
+                    raise ValueError("source unavailable")
+            return
         event=self.store.event_proposal(m.plan.event_id)
         if event is None or event.recorded_at>m.cutoff:
             raise ValueError("event unavailable")
@@ -149,7 +214,7 @@ class ResearchBook:
         if row is None:
             return None
         try:
-            m=Manifest.decode(row["manifest"])
+            m=_decode_manifest(row["manifest"])
             registered=_parse(row["registered_at"])
             completed=None if row["completed_at"] is None else _parse(row["completed_at"])
             if (_hash(row["manifest"])!=row["manifest_sha256"] or registered<m.cutoff
@@ -167,8 +232,8 @@ class ResearchBook:
 
     def register(self,run_id,manifest):
         _id(run_id)
-        if type(manifest) is not Manifest:
-            raise ValueError("expected manifest")
+        if type(manifest) not in (Manifest,HypothesisManifest):
+            raise ValueError("expected supported manifest")
         if self.store._depth:
             raise StorageError("registration requires independent commit")
         with self.store.transaction():
@@ -186,12 +251,24 @@ class ResearchBook:
                              (run_id,raw,_hash(raw),_time(now)))
             return self.get(run_id)
 
-    def _compute(self,manifest):
+    def _compute(self,manifest,*,gateway=None):
+        if type(manifest) is HypothesisManifest:
+            if gateway is None:
+                if manifest.grant.model!=BASELINE:
+                    raise ValueError("explicit local model gateway required")
+                gateway=graph_baseline(self.store,manifest.grant,
+                    predicates=manifest.predicates,cutoff=manifest.cutoff,
+                    effective_at=manifest.effective_at)
+            return _result(run_hypothesis_research(self.store,gateway,manifest.grant,
+                predicates=manifest.predicates,cutoff=manifest.cutoff,
+                effective_at=manifest.effective_at))
+        if gateway is not None:
+            raise ValueError("gateway not applicable to event sensitivity")
         return _result(run_event_research(self.store,manifest.plan,
             asset_sources=manifest.asset_sources,benchmark_sources=manifest.benchmark_sources,
             alternative_minutes=manifest.alternative_minutes,cutoff=manifest.cutoff))
 
-    def execute(self,run_id):
+    def execute(self,run_id,*,gateway=None):
         if self.store._depth:
             raise StorageError("execution requires independent commit")
         with self.store.transaction():
@@ -202,7 +279,7 @@ class ResearchBook:
                 return run
             if _utc(self.clock())<run.registered_at:
                 raise ValueError("clock regression")
-            raw=self._compute(run.manifest)
+            raw=self._compute(run.manifest,gateway=gateway)
             _validate_result(raw,run.manifest)
             now=_utc(self.clock())
             if now<run.registered_at:
@@ -211,12 +288,12 @@ class ResearchBook:
                              (raw,_hash(raw),_time(now),run_id))
             return self.get(run_id)
 
-    def reproduce(self,run_id):
+    def reproduce(self,run_id,*,gateway=None):
         with self.store.transaction():
             run=self.get(run_id)
             if run is None or run.result_json is None:
                 raise ValueError("completed run required")
-            return self._compute(run.manifest)==run.result_json
+            return self._compute(run.manifest,gateway=gateway)==run.result_json
 
     def review(self,run_id,*,disposition,reviewer_reference):
         if disposition not in ("reviewed","needs_revision","rejected"):
