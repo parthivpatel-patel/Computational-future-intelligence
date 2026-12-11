@@ -73,3 +73,6 @@ research executor to a real analytical handler with explicit review limits.
 
 [Durable local research runs](RESEARCH_BOOK.md) persist sensitivity manifests,
 results and review dispositions without granting publication authority.
+
+[Constrained model gateway](MODEL_GATEWAY.md) validates local adapter requests,
+scoped evidence and candidate output; external models remain disabled.
