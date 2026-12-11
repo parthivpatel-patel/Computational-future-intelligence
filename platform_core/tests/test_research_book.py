@@ -113,6 +113,7 @@ class ResearchBookTests(unittest.TestCase):
 
     def test_v6_migration(self):
         with sqlite3.connect(self.path) as db:
+            db.execute("DROP TABLE IF EXISTS extraction_batches")
             db.execute("DROP TABLE research_reviews")
             db.execute("DROP TABLE research_runs")
             db.execute("PRAGMA user_version=6")
