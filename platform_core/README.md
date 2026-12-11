@@ -56,3 +56,6 @@ linear P&L calculations, not empirically estimated event impact.
 
 [Binary forecast evaluation](FORECAST_EVALUATION.md) compares explicit
 probabilities on matched resolved targets with coverage diagnostics.
+
+[Trusted runtime lifecycle](LIFECYCLE.md) adds staged in-process generations and
+lease-based draining; production rollout orchestration remains pending.
